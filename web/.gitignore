@@ -1,0 +1,9 @@
+node_modules/
+dist/
+dev-dist/
+# npm run fonts 가 node_modules 에서 복사해 오는 글꼴
+public/fonts/
+*.local
+
+# tsc -b 가 만드는 증분 빌드 정보
+*.tsbuildinfo
