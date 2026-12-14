@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 종이 -->
+    <path
+        android:fillColor="#FFFFFFFF"
+        android:pathData="M38,30h26l10,10v38a2,2 0,0 1,-2 2h-34a2,2 0,0 1,-2 -2v-46a2,2 0,0 1,2 -2z" />
+    <!-- 접힌 모서리 -->
+    <path
+        android:fillColor="#FFD6D6D6"
+        android:pathData="M64,30v8a2,2 0,0 0,2 2h8z" />
+    <!-- 글줄 -->
+    <path
+        android:fillColor="#FFA6A6A6"
+        android:pathData="M42,50h28v3h-28z M42,58h28v3h-28z M42,66h18v3h-18z" />
+    <!-- 책갈피 -->
+    <path
+        android:fillColor="#FF2E9BD6"
+        android:pathData="M44,30h8v15l-4,-3l-4,3z" />
+</vector>

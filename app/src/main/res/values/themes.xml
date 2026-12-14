@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Compose가 화면을 그리기 전까지 보이는 창 배경과, 에디터(EditText)의 커서/선택 색상. -->
+    <style name="Theme.WritingStudio" parent="android:Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+        <item name="android:colorAccent">@color/accent</item>
+        <item name="android:colorControlActivated">@color/accent</item>
+        <item name="android:textColorHighlight">@color/text_highlight</item>
+    </style>
+</resources>

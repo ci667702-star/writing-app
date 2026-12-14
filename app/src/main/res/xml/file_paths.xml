@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 공유(PDF, 백업 ZIP)용 임시 파일만 외부 앱에 노출한다. 원본 데이터 폴더는 노출하지 않는다. -->
+<paths>
+    <cache-path name="exports" path="exports/" />
+</paths>
