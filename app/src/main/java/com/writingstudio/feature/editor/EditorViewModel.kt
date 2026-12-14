@@ -3,17 +3,20 @@ package com.writingstudio.feature.editor
 import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.writingstudio.core.common.Formatters
 import com.writingstudio.core.markdown.ImageReferences
 import com.writingstudio.core.markdown.MarkdownParser
 import com.writingstudio.core.markdown.MdBlock
 import com.writingstudio.core.markdown.TextCounter
 import com.writingstudio.core.markdown.TextStats
 import com.writingstudio.domain.model.AppSettings
+import com.writingstudio.domain.model.VersionReason
 import com.writingstudio.domain.repository.BookRepository
 import com.writingstudio.domain.repository.ChapterRepository
 import com.writingstudio.domain.repository.ImageRepository
 import com.writingstudio.domain.repository.SettingsRepository
 import com.writingstudio.domain.usecase.SaveChapterContentUseCase
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
@@ -71,6 +74,9 @@ class EditorViewModel(
     sealed interface Event {
         data class InsertImage(val markdown: String) : Event
         data class Message(val text: String) : Event
+
+        /** 본문 전체를 바꾼다 (이전 버전으로 되돌리기). 실행 취소할 수 있게 편집기에서 적용한다. */
+        data class ReplaceAll(val markdown: String, val message: String) : Event
     }
 
     private val _state = MutableStateFlow(UiState())
@@ -98,6 +104,19 @@ class EditorViewModel(
     private var autosaveJob: Job? = null
     private var statsJob: Job? = null
 
+    /**
+     * 편집 화면을 열 때의 본문. 이번 편집에서 처음 저장할 때 '편집 전' 버전으로 남긴다.
+     * 화면에 한 번 들어갔다 나오는 동안 몇 번을 저장해도 버전은 하나만 남는다.
+     */
+    private var opened: OpenedContent? = null
+    private var sessionVersionRecorded = false
+
+    private class OpenedContent(val title: String, val markdown: String, val wordCount: Int, val savedAt: Long)
+
+    /** 마지막으로 센 본문(같은 String 객체)과 그 통계. 저장할 때 다시 세지 않도록 재사용한다. */
+    private var countedText: String? = null
+    private var countedStats: TextStats = TextStats.EMPTY
+
     init {
         history.onChanged = {
             _state.update { it.copy(canUndo = history.canUndo, canRedo = history.canRedo) }
@@ -111,6 +130,7 @@ class EditorViewModel(
             val book = books.getBook(chapter.bookId)
             text = chapter.markdownContent
             savedText = chapter.markdownContent
+            opened = OpenedContent(chapter.title, chapter.markdownContent, chapter.wordCount, chapter.updatedAt)
             val stats = withContext(Dispatchers.Default) { TextCounter.count(chapter.markdownContent) }
             _state.update {
                 it.copy(
@@ -150,6 +170,8 @@ class EditorViewModel(
             delay(STATS_DEBOUNCE_MILLIS)
             val snapshot = text
             val stats = withContext(Dispatchers.Default) { TextCounter.count(snapshot) }
+            countedText = snapshot
+            countedStats = stats
             _state.update { it.copy(stats = stats) }
         }
     }
@@ -175,8 +197,10 @@ class EditorViewModel(
             return@withLock
         }
         _state.update { it.copy(saveState = SaveState.Saving) }
+        recordSessionVersion()
         try {
-            val stats = saveChapterContent(chapterId, snapshot)
+            val known = if (countedText === snapshot) countedStats else null
+            val stats = saveChapterContent(chapterId, snapshot, known)
             if (stats == null) {
                 _state.update { it.copy(saveState = SaveState.Failed("챕터가 삭제되었습니다")) }
                 return@withLock
@@ -191,6 +215,71 @@ class EditorViewModel(
         } catch (e: Exception) {
             _state.update { it.copy(saveState = SaveState.Failed(e.message ?: "알 수 없는 오류")) }
         }
+    }
+
+    /** 이번 편집 세션의 '편집 전' 버전을 (아직 안 남겼으면) 남긴다. 실패해도 저장은 계속한다. */
+    private suspend fun recordSessionVersion() {
+        if (sessionVersionRecorded) return
+        val before = opened ?: return
+        sessionVersionRecorded = true
+        if (before.markdown.isBlank()) return
+        // 버전을 남기지 못해도 본문 저장은 막지 않는다
+        try {
+            chapters.addVersion(
+                chapterId = chapterId,
+                title = before.title,
+                markdown = before.markdown,
+                wordCount = before.wordCount,
+                savedAt = before.savedAt,
+                reason = VersionReason.BEFORE_EDIT,
+            )
+        } catch (e: CancellationException) {
+            throw e
+        } catch (_: Exception) {
+        }
+    }
+
+    /**
+     * 이전 버전으로 되돌린다. 지금 본문은 '되돌리기 전' 버전으로 남기고,
+     * 본문 교체는 편집기에서 하므로 실행 취소로 바로 돌아갈 수도 있다.
+     */
+    fun restoreVersion(versionId: String) = viewModelScope.launch {
+        val version = chapters.getVersion(versionId)
+        if (version == null || version.chapterId != chapterId) {
+            _events.send(Event.Message("버전을 찾지 못했어요"))
+            return@launch
+        }
+        val current = text
+        if (version.markdownContent == current) {
+            _events.send(Event.Message("지금 내용과 같은 버전이에요"))
+            return@launch
+        }
+        saveMutex.withLock {
+            recordSessionVersion()
+            if (current.isNotBlank()) {
+                val stats = withContext(Dispatchers.Default) { TextCounter.count(current) }
+                try {
+                    chapters.addVersion(
+                        chapterId = chapterId,
+                        title = _state.value.chapterTitle,
+                        markdown = current,
+                        wordCount = stats.characters,
+                        savedAt = clock(),
+                        reason = VersionReason.BEFORE_RESTORE,
+                    )
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (_: Exception) {
+                }
+            }
+        }
+        _state.update { it.copy(previewBlocks = null) }
+        _events.send(
+            Event.ReplaceAll(
+                markdown = version.markdownContent,
+                message = "${Formatters.dateTime(version.savedAt)} 버전으로 되돌렸어요",
+            ),
+        )
     }
 
     fun togglePreview() {

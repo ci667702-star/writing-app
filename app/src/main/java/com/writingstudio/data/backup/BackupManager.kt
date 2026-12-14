@@ -250,7 +250,7 @@ class BackupManager(
                     return@mapNotNull null
                 }
                 val content = zip.readText(c.contentFile, MAX_CHAPTER_BYTES)
-                ChapterEntity(c.id, c.bookId, c.title, content, c.sortOrder, c.wordCount, c.createdAt, c.updatedAt)
+                ChapterEntity(c.id, c.bookId, c.title, content, c.sortOrder, c.wordCount, c.createdAt, c.updatedAt, c.deletedAt)
             }
             val chapterIds = chapters.map { it.id }.toSet()
 
@@ -352,7 +352,7 @@ class BackupManager(
     }
 
     private fun BookEntity.toJson() = BookJson(
-        id, title, author, description, authorNote, coverImagePath, genre, status, createdAt, updatedAt, sortOrder,
+        id, title, author, description, authorNote, coverImagePath, genre, status, createdAt, updatedAt, sortOrder, deletedAt,
     )
 
     private fun BookJson.toEntity() = BookEntity(
@@ -367,10 +367,11 @@ class BackupManager(
         createdAt = createdAt,
         updatedAt = updatedAt,
         sortOrder = sortOrder,
+        deletedAt = deletedAt,
     )
 
     private fun ChapterEntity.toJson(contentFile: String) = ChapterJson(
-        id, bookId, title, sortOrder, wordCount, createdAt, updatedAt, contentFile,
+        id, bookId, title, sortOrder, wordCount, createdAt, updatedAt, contentFile, deletedAt,
     )
 
     companion object {

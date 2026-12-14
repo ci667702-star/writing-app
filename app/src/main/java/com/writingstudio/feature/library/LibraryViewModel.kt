@@ -9,7 +9,7 @@ import com.writingstudio.domain.model.RecentChapter
 import com.writingstudio.domain.repository.BookRepository
 import com.writingstudio.domain.repository.ChapterRepository
 import com.writingstudio.domain.repository.SettingsRepository
-import com.writingstudio.domain.usecase.DeleteBookUseCase
+import com.writingstudio.domain.usecase.TrashUseCase
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -27,7 +27,7 @@ class LibraryViewModel(
     private val books: BookRepository,
     chapters: ChapterRepository,
     private val settings: SettingsRepository,
-    private val deleteBookUseCase: DeleteBookUseCase,
+    private val trash: TrashUseCase,
 ) : ViewModel() {
 
     data class UiState(
@@ -66,7 +66,10 @@ class LibraryViewModel(
 
     fun dismissHelpTip() = viewModelScope.launch { settings.update { it.copy(helpSeen = true) } }
 
-    fun deleteBook(id: String) = viewModelScope.launch { deleteBookUseCase(id) }
+    /** 휴지통으로 옮긴다 (되살릴 수 있음) */
+    fun deleteBook(id: String) = viewModelScope.launch { trash.trashBook(id) }
+
+    fun restoreBook(id: String) = viewModelScope.launch { trash.restoreBook(id) }
 
     fun saveManualOrder(orderedIds: List<String>) = viewModelScope.launch { books.reorderBooks(orderedIds) }
 

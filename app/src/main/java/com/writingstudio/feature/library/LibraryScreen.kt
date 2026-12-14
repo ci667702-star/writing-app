@@ -26,17 +26,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.automirrored.outlined.ViewList
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.outlined.GridView
-import androidx.compose.material.icons.outlined.HistoryEdu
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -46,6 +35,10 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -53,6 +46,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -63,14 +57,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.writingstudio.appViewModel
 import com.writingstudio.core.common.Formatters
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.BookCover
 import com.writingstudio.core.design.ConfirmDialog
 import com.writingstudio.core.design.EmptyState
-import com.writingstudio.core.design.StatusBadge
 import com.writingstudio.domain.model.BookSummary
 import com.writingstudio.domain.model.LibraryLayout
 import com.writingstudio.domain.model.LibrarySort
 import com.writingstudio.domain.model.RecentChapter
+import com.writingstudio.domain.usecase.TrashUseCase
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -83,10 +79,13 @@ fun LibraryScreen(
     onOpenChapter: (String) -> Unit,
     onSearch: () -> Unit,
     onHelp: () -> Unit,
+    onOpenDrawer: () -> Unit,
 ) {
-    val vm = appViewModel { LibraryViewModel(it.bookRepository, it.chapterRepository, it.settingsRepository, it.deleteBook) }
+    val vm = appViewModel { LibraryViewModel(it.bookRepository, it.chapterRepository, it.settingsRepository, it.trash) }
     val state by vm.state.collectAsStateWithLifecycle()
     var pendingDelete by remember { mutableStateOf<BookSummary?>(null) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     Scaffold(
         modifier = modifier,
@@ -100,8 +99,10 @@ fun LibraryScreen(
                 onSortChange = { vm.setSort(it) },
                 onHelp = onHelp,
                 onOpenRecent = onOpenChapter,
+                onOpenDrawer = onOpenDrawer,
             )
         },
+        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             FloatingActionButton(
                 onClick = onCreateBook,
@@ -109,7 +110,7 @@ fun LibraryScreen(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ) {
-                Icon(Icons.Filled.Add, contentDescription = "새 작품")
+                Icon(AppIcons.Add, contentDescription = "새 작품")
             }
         },
     ) { padding ->
@@ -133,7 +134,7 @@ fun LibraryScreen(
             state.books.isEmpty() -> Column(Modifier.fillMaxSize().padding(padding)) {
                 if (state.showHelpTip) Box(Modifier.padding(16.dp)) { helpTip() }
                 EmptyState(
-                    icon = Icons.Outlined.HistoryEdu,
+                    icon = AppIcons.HistoryEdu,
                     title = "아직 작품이 없어요",
                     message = "오른쪽 아래 + 버튼으로 첫 작품을 만들어 보세요.",
                     modifier = Modifier.fillMaxWidth().weight(1f),
@@ -164,12 +165,17 @@ fun LibraryScreen(
     pendingDelete?.let { target ->
         ConfirmDialog(
             title = "작품 삭제",
-            message = "'${target.book.title}'과(와) 챕터 ${target.chapterCount}개, 이 작품에만 쓰인 이미지가 모두 삭제됩니다. 되돌릴 수 없어요.",
-            confirmText = "삭제",
+            message = "'${target.book.title}'과(와) 챕터 ${target.chapterCount}개를 휴지통으로 옮겨요. " +
+                "${TrashUseCase.RETENTION_DAYS}일 동안 서랍 메뉴의 휴지통에서 되살릴 수 있어요.",
+            confirmText = "휴지통으로",
             destructive = true,
             onConfirm = {
-                vm.deleteBook(target.book.id)
                 pendingDelete = null
+                scope.launch {
+                    vm.deleteBook(target.book.id).join()
+                    val result = snackbar.showSnackbar("휴지통으로 옮겼어요", actionLabel = "되돌리기", duration = SnackbarDuration.Short)
+                    if (result == SnackbarResult.ActionPerformed) vm.restoreBook(target.book.id)
+                }
             },
             onDismiss = { pendingDelete = null },
         )
@@ -186,14 +192,18 @@ private fun LibraryTopBar(
     onSortChange: (LibrarySort) -> Unit,
     onHelp: () -> Unit,
     onOpenRecent: (String) -> Unit,
+    onOpenDrawer: () -> Unit,
 ) {
     var menuOpen by remember { mutableStateOf(false) }
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.statusBarsPadding()) {
             Row(
-                modifier = Modifier.fillMaxWidth().height(60.dp).padding(start = 16.dp, end = 4.dp),
+                modifier = Modifier.fillMaxWidth().height(60.dp).padding(start = 4.dp, end = 4.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                IconButton(onClick = onOpenDrawer) {
+                    Icon(AppIcons.Menu, contentDescription = "서랍 메뉴 (기록·휴지통·백업)")
+                }
                 Surface(
                     onClick = onSearch,
                     shape = RoundedCornerShape(8.dp),
@@ -206,7 +216,7 @@ private fun LibraryTopBar(
                         horizontalArrangement = Arrangement.Center,
                     ) {
                         Icon(
-                            Icons.Filled.Search,
+                            AppIcons.Search,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(18.dp),
@@ -221,14 +231,14 @@ private fun LibraryTopBar(
                 }
                 IconButton(onClick = onToggleLayout) {
                     if (layout == LibraryLayout.GRID) {
-                        Icon(Icons.AutoMirrored.Outlined.ViewList, contentDescription = "목록으로 보기")
+                        Icon(AppIcons.ViewList, contentDescription = "목록으로 보기")
                     } else {
-                        Icon(Icons.Outlined.GridView, contentDescription = "표지로 보기")
+                        Icon(AppIcons.GridView, contentDescription = "표지로 보기")
                     }
                 }
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "메뉴")
+                        Icon(AppIcons.MoreVert, contentDescription = "메뉴")
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         Text(
@@ -244,7 +254,7 @@ private fun LibraryTopBar(
                                     onSortChange(option)
                                     menuOpen = false
                                 },
-                                trailingIcon = { if (option == sort) Icon(Icons.Filled.Check, contentDescription = "선택됨") },
+                                trailingIcon = { if (option == sort) Icon(AppIcons.Check, contentDescription = "선택됨") },
                             )
                         }
                         HorizontalDivider()
@@ -275,7 +285,7 @@ private fun LibraryTopBar(
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f),
                     )
-                    Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = "이어 쓰기")
+                    Icon(AppIcons.KeyboardArrowRight, contentDescription = "이어 쓰기")
                 }
             }
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
@@ -297,7 +307,7 @@ private fun HelpTip(onOpenHelp: () -> Unit, onDismiss: () -> Unit) {
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onOpenHelp) { Text("도움말") }
-            IconButton(onClick = onDismiss) { Icon(Icons.Filled.Close, contentDescription = "닫기", modifier = Modifier.size(18.dp)) }
+            IconButton(onClick = onDismiss) { Icon(AppIcons.Close, contentDescription = "닫기", modifier = Modifier.size(18.dp)) }
         }
     }
 }
@@ -345,7 +355,7 @@ private fun BookGrid(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "${summary.book.status.label} · 챕터 ${summary.chapterCount}",
+                    "챕터 ${summary.chapterCount} · ${Formatters.chars(summary.totalWordCount)}",
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -416,8 +426,6 @@ private fun BookList(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f, fill = false),
                                 )
-                                Spacer(Modifier.width(6.dp))
-                                StatusBadge(summary.book.status)
                             }
                             if (summary.book.description.isNotBlank()) {
                                 Text(
@@ -439,7 +447,7 @@ private fun BookList(
                                 onClick = {},
                                 modifier = Modifier.draggableHandle(onDragStopped = { onReordered(items.map { it.book.id }) }),
                             ) {
-                                Icon(Icons.Filled.DragHandle, contentDescription = "끌어서 순서 바꾸기")
+                                Icon(AppIcons.DragHandle, contentDescription = "끌어서 순서 바꾸기")
                             }
                         }
                     }

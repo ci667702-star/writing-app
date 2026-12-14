@@ -23,6 +23,8 @@ data class BookEntity(
     val createdAt: Long,
     val updatedAt: Long,
     val sortOrder: Int,
+    /** 휴지통으로 옮긴 시각. null 이면 휴지통에 없음 */
+    val deletedAt: Long? = null,
 )
 
 @Entity(
@@ -51,6 +53,8 @@ data class ChapterEntity(
     val wordCount: Int,
     val createdAt: Long,
     val updatedAt: Long,
+    /** 휴지통으로 옮긴 시각. null 이면 휴지통에 없음 */
+    val deletedAt: Long? = null,
 )
 
 @Entity(
@@ -99,4 +103,36 @@ data class ImageEntity(
     val chapterId: String?,
     val relativePath: String,
     val createdAt: Long,
+)
+
+/**
+ * 챕터의 이전 버전. 편집 화면에 들어갔다 나오는 한 번(편집 세션)마다 '편집 전' 내용을 하나 남기고,
+ * 챕터마다 최근 [com.writingstudio.data.repository.ChapterRepositoryImpl.MAX_VERSIONS] 개만 보관한다.
+ * 챕터를 완전히 지우면 함께 지워진다. 백업 파일에는 넣지 않는다.
+ */
+@Entity(
+    tableName = "chapter_versions",
+    foreignKeys = [
+        ForeignKey(
+            entity = ChapterEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["chapterId"],
+            onDelete = ForeignKey.CASCADE,
+        ),
+    ],
+    indices = [Index(value = ["chapterId", "createdAt"])],
+)
+data class ChapterVersionEntity(
+    @PrimaryKey val id: String,
+    val chapterId: String,
+    /** 그때의 챕터 제목 */
+    val title: String,
+    val markdownContent: String,
+    val wordCount: Int,
+    /** 이 내용이 저장됐던 시각 */
+    val savedAt: Long,
+    /** 기록을 남긴 시각 (정렬 기준) */
+    val createdAt: Long,
+    /** [com.writingstudio.domain.model.VersionReason] 의 name */
+    val reason: String,
 )

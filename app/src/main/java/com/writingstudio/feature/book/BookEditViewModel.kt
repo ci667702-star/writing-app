@@ -38,11 +38,12 @@ class BookEditViewModel(
         private set
 
     var title by mutableStateOf("")
-    var author by mutableStateOf("")
+    /** 작가명·상태는 폼에서 받지 않는다. 수정할 때는 기존 값을 그대로 둔다 (PDF 작가명은 설정에서). */
+    private var author = ""
     var genre by mutableStateOf("")
     var description by mutableStateOf("")
     var authorNote by mutableStateOf("")
-    var status by mutableStateOf(BookStatus.ONGOING)
+    private var status = BookStatus.ONGOING
     var coverPath by mutableStateOf<String?>(null)
         private set
     val tags = mutableStateListOf<String>()
@@ -66,8 +67,6 @@ class BookEditViewModel(
                     coverPath = book.coverImagePath
                     tags.addAll(book.tags)
                 }
-            } else {
-                author = settings.current().defaultAuthor
             }
             initial = draft()
             loading = false

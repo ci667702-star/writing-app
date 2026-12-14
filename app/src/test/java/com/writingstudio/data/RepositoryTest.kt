@@ -87,6 +87,18 @@ class RepositoryTest {
     }
 
     @Test
+    fun `search ignores English case but matches Korean and titles as is`() = runBlocking {
+        val bookId = env.books.createBook(BookDraft(title = "작품"))
+        val c = env.chapters.createChapter(bookId, "프롤로그")
+        env.saveContent(c, "본문 중간에 PDF 라는 말과 50% 할인이 있다")
+        assertEquals(1, env.chapters.search("pdf").size)
+        assertEquals(1, env.chapters.search("Pdf 라는").size)
+        assertEquals(1, env.chapters.search("50%").size)
+        assertEquals(1, env.chapters.search("프롤로그").size) // 제목
+        assertTrue(env.chapters.search("51%").isEmpty())
+    }
+
+    @Test
     fun `deleting a chapter removes only images nobody else uses`() = runBlocking {
         val bookId = env.books.createBook(BookDraft(title = "작품"))
         val c1 = env.chapters.createChapter(bookId, "1화")

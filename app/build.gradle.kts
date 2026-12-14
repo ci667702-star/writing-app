@@ -25,9 +25,9 @@ android {
 
     buildTypes {
         release {
+            // 앱 코드까지 포함해 전체를 R8로 줄이고 최적화한다 (packageScope 기본값 "**")
             optimization {
                 enable = true
-                packageScope = setOf("androidx.**", "kotlin.**", "kotlinx.**")
             }
             // 개인 설치용 앱: 별도 키스토어 없이 설치할 수 있도록 디버그 키로 서명한다 (README 참고).
             signingConfig = signingConfigs.getByName("debug")
@@ -65,7 +65,6 @@ dependencies {
     implementation(libs.androidx.compose.ui.graphics)
     implementation(libs.androidx.compose.ui.tooling.preview)
     implementation(libs.androidx.compose.material3)
-    implementation(libs.androidx.compose.material.icons.extended)
     debugImplementation(libs.androidx.compose.ui.tooling)
 
     implementation(libs.androidx.room.runtime)

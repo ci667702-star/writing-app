@@ -1,0 +1,5 @@
+# 앱 코드 전체를 설치 직후부터 미리 컴파일(AOT)하도록 하는 Baseline Profile 규칙.
+# 첫 실행·화면 첫 표시 때 JIT 해석으로 생기는 버벅임을 줄인다.
+# (Compose·AndroidX 라이브러리의 프로필은 각 라이브러리에 이미 들어 있어 함께 병합된다)
+HSPLcom/writingstudio/**;->**(**)**
+Lcom/writingstudio/**;

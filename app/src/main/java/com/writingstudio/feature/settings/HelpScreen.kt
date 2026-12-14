@@ -16,12 +16,12 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import com.writingstudio.core.design.AppTopBar
-import com.writingstudio.domain.model.FontChoice
 import com.writingstudio.core.design.toFontFamily
 import com.writingstudio.core.markdown.MarkdownParser
 import com.writingstudio.core.markdown.MarkdownStyle
 import com.writingstudio.core.markdown.MdBlock
 import com.writingstudio.core.markdown.markdownItems
+import com.writingstudio.domain.model.FontChoice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
@@ -35,18 +35,7 @@ fun HelpScreen(onBack: () -> Unit) {
             MarkdownParser.parse(text)
         }
     }
-    val colors = MaterialTheme.colorScheme
-    val style = MarkdownStyle(
-        fontFamily = FontChoice.SANS.toFontFamily(),
-        fontSizeSp = 16f,
-        lineSpacing = 1.6f,
-        textColor = colors.onSurface,
-        secondaryColor = colors.onSurfaceVariant,
-        linkColor = colors.primary,
-        codeBackground = colors.surfaceContainerHighest,
-        ruleColor = colors.outlineVariant,
-        blockSpacing = 12.dp,
-    )
+    val style = uiMarkdownStyle()
 
     Scaffold(topBar = { AppTopBar(title = "도움말", onBack = onBack) }) { padding ->
         val content = blocks ?: return@Scaffold
@@ -62,4 +51,21 @@ fun HelpScreen(onBack: () -> Unit) {
             )
         }
     }
+}
+
+/** 앱 화면(도움말, 기록 미리보기)에서 Markdown 을 보여 줄 때 쓰는 기본 스타일 */
+@Composable
+fun uiMarkdownStyle(): MarkdownStyle {
+    val colors = MaterialTheme.colorScheme
+    return MarkdownStyle(
+        fontFamily = FontChoice.SANS.toFontFamily(),
+        fontSizeSp = 16f,
+        lineSpacing = 1.6f,
+        textColor = colors.onSurface,
+        secondaryColor = colors.onSurfaceVariant,
+        linkColor = colors.primary,
+        codeBackground = colors.surfaceContainerHighest,
+        ruleColor = colors.outlineVariant,
+        blockSpacing = 12.dp,
+    )
 }

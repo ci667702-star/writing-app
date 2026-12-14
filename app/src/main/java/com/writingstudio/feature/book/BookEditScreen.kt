@@ -22,9 +22,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,11 +45,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import com.writingstudio.appViewModel
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.AppTopBar
 import com.writingstudio.core.design.BookCover
 import com.writingstudio.core.design.ConfirmDialog
-import com.writingstudio.core.design.SegmentedChoice
-import com.writingstudio.domain.model.BookStatus
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -139,13 +135,6 @@ fun BookEditScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             OutlinedTextField(
-                value = vm.author,
-                onValueChange = { vm.author = it },
-                label = { Text("작가명") },
-                singleLine = true,
-                modifier = Modifier.fillMaxWidth(),
-            )
-            OutlinedTextField(
                 value = vm.genre,
                 onValueChange = { vm.genre = it },
                 label = { Text("장르") },
@@ -153,17 +142,6 @@ fun BookEditScreen(
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
             )
-
-            Column {
-                Text("상태", style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                Spacer(Modifier.height(6.dp))
-                SegmentedChoice(
-                    options = BookStatus.entries,
-                    selected = vm.status,
-                    label = { it.label },
-                    onSelect = { vm.status = it },
-                )
-            }
 
             Column {
                 OutlinedTextField(
@@ -176,7 +154,7 @@ fun BookEditScreen(
                     keyboardActions = KeyboardActions(onDone = { vm.commitTagInput() }),
                     trailingIcon = {
                         IconButton(onClick = { vm.commitTagInput() }, enabled = vm.tagInput.isNotBlank()) {
-                            Icon(Icons.Filled.Add, contentDescription = "태그 추가")
+                            Icon(AppIcons.Add, contentDescription = "태그 추가")
                         }
                     },
                     modifier = Modifier.fillMaxWidth(),
@@ -189,7 +167,7 @@ fun BookEditScreen(
                                 selected = false,
                                 onClick = { vm.removeTag(tag) },
                                 label = { Text("#$tag") },
-                                trailingIcon = { Icon(Icons.Filled.Close, contentDescription = "$tag 삭제", modifier = Modifier.size(16.dp)) },
+                                trailingIcon = { Icon(AppIcons.Close, contentDescription = "$tag 삭제", modifier = Modifier.size(16.dp)) },
                             )
                         }
                     }

@@ -26,16 +26,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Redo
-import androidx.compose.material.icons.automirrored.filled.Undo
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.KeyboardArrowUp
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.EditNote
-import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
@@ -44,8 +34,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SnackbarDuration
 import androidx.compose.material3.SnackbarHost
 import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -58,6 +50,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -72,6 +65,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.writingstudio.appViewModel
 import com.writingstudio.core.common.Formatters
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.TextInputDialog
 import com.writingstudio.core.design.toFontFamily
 import com.writingstudio.core.markdown.MarkdownStyle
@@ -87,6 +81,10 @@ fun EditorScreen(
     initialQuery: String?,
     onBack: () -> Unit,
     onOpenReader: (String) -> Unit,
+    onOpenHistory: (String) -> Unit,
+    /** 이전 버전 화면에서 '되돌리기'를 고른 버전 id (처리하면 [onRestoreHandled]) */
+    restoreVersionId: String?,
+    onRestoreHandled: () -> Unit,
 ) {
     val vm = appViewModel(key = "editor-$chapterId") {
         EditorViewModel(
@@ -125,8 +123,27 @@ fun EditorScreen(
             when (event) {
                 is EditorViewModel.Event.InsertImage -> controller.insertBlock(event.markdown)
                 is EditorViewModel.Event.Message -> snackbar.showSnackbar(event.text)
+                is EditorViewModel.Event.ReplaceAll -> {
+                    // 이전 화면에서 돌아온 직후라 편집기가 아직 붙지 않았을 수 있다
+                    var applied = controller.replaceAll(event.markdown)
+                    repeat(10) { if (!applied) { withFrameNanos { }; applied = controller.replaceAll(event.markdown) } }
+                    if (applied) {
+                        vm.save()
+                        val result = snackbar.showSnackbar(event.message, actionLabel = "실행 취소", duration = SnackbarDuration.Long)
+                        if (result == SnackbarResult.ActionPerformed) controller.undo()
+                    } else {
+                        snackbar.showSnackbar("되돌리지 못했어요. 다시 시도해 주세요.")
+                    }
+                }
             }
         }
+    }
+
+    LaunchedEffect(restoreVersionId, state.loading) {
+        val id = restoreVersionId ?: return@LaunchedEffect
+        if (state.loading) return@LaunchedEffect
+        onRestoreHandled()
+        vm.restoreVersion(id)
     }
 
     val highlightColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.35f).toArgb()
@@ -189,7 +206,7 @@ fun EditorScreen(
                 onTitleClick = { showRename = true },
                 menu = {
                     Box {
-                        IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "메뉴") }
+                        IconButton(onClick = { menuOpen = true }) { Icon(AppIcons.MoreVert, contentDescription = "메뉴") }
                         DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                             DropdownMenuItem(
                                 text = { Text("찾기") },
@@ -206,6 +223,17 @@ fun EditorScreen(
                                     scope.launch {
                                         vm.save().join()
                                         onOpenReader(chapterId)
+                                    }
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("이전 버전") },
+                                onClick = {
+                                    menuOpen = false
+                                    // 저장해야 이번 편집의 '편집 전' 버전이 목록에 나온다
+                                    scope.launch {
+                                        vm.save().join()
+                                        onOpenHistory(chapterId)
                                     }
                                 },
                             )
@@ -322,7 +350,7 @@ private fun EditorTopBar(
     Surface(color = MaterialTheme.colorScheme.surface) {
         Column(Modifier.statusBarsPadding()) {
             Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = onDone) { Icon(Icons.Filled.Check, contentDescription = "저장하고 나가기") }
+                IconButton(onClick = onDone) { Icon(AppIcons.Check, contentDescription = "저장하고 나가기") }
                 Column(
                     Modifier
                         .weight(1f)
@@ -339,16 +367,16 @@ private fun EditorTopBar(
                     )
                 }
                 IconButton(onClick = onUndo, enabled = canUndo) {
-                    Icon(Icons.AutoMirrored.Filled.Undo, contentDescription = "실행 취소")
+                    Icon(AppIcons.Undo, contentDescription = "실행 취소")
                 }
                 IconButton(onClick = onRedo, enabled = canRedo) {
-                    Icon(Icons.AutoMirrored.Filled.Redo, contentDescription = "다시 실행")
+                    Icon(AppIcons.Redo, contentDescription = "다시 실행")
                 }
                 IconButton(onClick = onTogglePreview) {
                     if (isPreview) {
-                        Icon(Icons.Outlined.EditNote, contentDescription = "작성 모드")
+                        Icon(AppIcons.EditNote, contentDescription = "작성 모드")
                     } else {
-                        Icon(Icons.Outlined.Visibility, contentDescription = "보기 모드")
+                        Icon(AppIcons.Visibility, contentDescription = "보기 모드")
                     }
                 }
                 menu()
@@ -396,9 +424,9 @@ private fun FindBar(
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 8.dp),
             )
-            IconButton(onClick = onPrevious, enabled = total > 0) { Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "이전") }
-            IconButton(onClick = onNext, enabled = total > 0) { Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "다음") }
-            IconButton(onClick = onClose) { Icon(Icons.Filled.Close, contentDescription = "찾기 닫기") }
+            IconButton(onClick = onPrevious, enabled = total > 0) { Icon(AppIcons.KeyboardArrowUp, contentDescription = "이전") }
+            IconButton(onClick = onNext, enabled = total > 0) { Icon(AppIcons.KeyboardArrowDown, contentDescription = "다음") }
+            IconButton(onClick = onClose) { Icon(AppIcons.Close, contentDescription = "찾기 닫기") }
         }
     }
 }

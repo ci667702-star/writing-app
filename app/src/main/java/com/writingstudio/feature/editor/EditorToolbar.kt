@@ -7,25 +7,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.FormatBold
-import androidx.compose.material.icons.filled.FormatItalic
-import androidx.compose.material.icons.filled.FormatListNumbered
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.FormatStrikethrough
-import androidx.compose.material.icons.filled.HorizontalRule
-import androidx.compose.material.icons.filled.Link
-import androidx.compose.material.icons.filled.Title
-import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -45,6 +33,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.writingstudio.core.design.AppIcons
 
 private data class FormatAction(val icon: ImageVector, val label: String, val run: (MarkdownEditorController) -> Unit)
 
@@ -81,17 +70,17 @@ fun EditorToolbar(
 ) {
     var symbolsMode by rememberSaveable { mutableStateOf(false) }
     val formatActions = listOf(
-        FormatAction(Icons.Filled.Title, "제목") { it.cycleHeading() },
-        FormatAction(Icons.Filled.FormatBold, "굵게") { it.wrap("**", "**", "굵은 글씨") },
-        FormatAction(Icons.Filled.FormatItalic, "기울임") { it.wrap("*", "*", "기울임") },
-        FormatAction(Icons.Filled.FormatStrikethrough, "취소선") { it.wrap("~~", "~~", "취소선") },
-        FormatAction(Icons.Filled.FormatQuote, "인용") { it.toggleLinePrefix(LinePrefix.QUOTE) },
-        FormatAction(Icons.AutoMirrored.Filled.FormatListBulleted, "목록") { it.toggleLinePrefix(LinePrefix.BULLET) },
-        FormatAction(Icons.Filled.FormatListNumbered, "번호 목록") { it.toggleLinePrefix(LinePrefix.NUMBERED) },
-        FormatAction(Icons.Filled.Code, "코드") { it.insertCode() },
-        FormatAction(Icons.Filled.Link, "링크") { it.insertLink() },
-        FormatAction(Icons.Outlined.Image, "이미지") { onPickImage() },
-        FormatAction(Icons.Filled.HorizontalRule, "구분선") { it.insertBlock("---") },
+        FormatAction(AppIcons.Title, "제목") { it.cycleHeading() },
+        FormatAction(AppIcons.FormatBold, "굵게") { it.wrap("**", "**", "굵은 글씨") },
+        FormatAction(AppIcons.FormatItalic, "기울임") { it.wrap("*", "*", "기울임") },
+        FormatAction(AppIcons.FormatStrikethrough, "취소선") { it.wrap("~~", "~~", "취소선") },
+        FormatAction(AppIcons.FormatQuote, "인용") { it.toggleLinePrefix(LinePrefix.QUOTE) },
+        FormatAction(AppIcons.FormatListBulleted, "목록") { it.toggleLinePrefix(LinePrefix.BULLET) },
+        FormatAction(AppIcons.FormatListNumbered, "번호 목록") { it.toggleLinePrefix(LinePrefix.NUMBERED) },
+        FormatAction(AppIcons.Code, "코드") { it.insertCode() },
+        FormatAction(AppIcons.Link, "링크") { it.insertLink() },
+        FormatAction(AppIcons.Image, "이미지") { onPickImage() },
+        FormatAction(AppIcons.HorizontalRule, "구분선") { it.insertBlock("---") },
     )
 
     Surface(color = MaterialTheme.colorScheme.surfaceContainer, modifier = modifier) {

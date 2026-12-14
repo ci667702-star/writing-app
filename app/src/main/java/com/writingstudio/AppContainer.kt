@@ -26,7 +26,9 @@ import com.writingstudio.domain.usecase.CleanupUnusedImagesUseCase
 import com.writingstudio.domain.usecase.DeleteBookUseCase
 import com.writingstudio.domain.usecase.DeleteChapterUseCase
 import com.writingstudio.domain.usecase.ResetDataUseCase
+import com.writingstudio.domain.usecase.RestoreVersionUseCase
 import com.writingstudio.domain.usecase.SaveChapterContentUseCase
+import com.writingstudio.domain.usecase.TrashUseCase
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -56,6 +58,8 @@ class AppContainer(context: Context) {
     val deleteChapter = DeleteChapterUseCase(chapterRepository, imageRepository)
     val deleteBook = DeleteBookUseCase(bookRepository, chapterRepository, imageRepository)
     val cleanupUnusedImages = CleanupUnusedImagesUseCase(imageRepository)
+    val trash = TrashUseCase(bookRepository, chapterRepository, deleteBook, deleteChapter)
+    val restoreVersion = RestoreVersionUseCase(chapterRepository, saveChapterContent)
 
     val pdfExporter: PdfBookExporter by lazy { PdfBookExporter(imageStorage) }
     val backupManager: BackupManager by lazy {
@@ -78,6 +82,7 @@ class AppContainer(context: Context) {
     fun runStartupMaintenance() {
         appScope.launch(Dispatchers.IO) {
             runCatching { backupManager.cleanupLeftovers() }
+            runCatching { trash.purgeExpired() }
             runCatching { imageRepository.cleanupOrphanFiles(ORPHAN_GRACE_MILLIS) }
             runCatching { exportFiles.purgeOld() }
         }

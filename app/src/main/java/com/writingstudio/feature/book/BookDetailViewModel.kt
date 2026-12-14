@@ -6,8 +6,7 @@ import com.writingstudio.domain.model.Book
 import com.writingstudio.domain.model.ChapterMeta
 import com.writingstudio.domain.repository.BookRepository
 import com.writingstudio.domain.repository.ChapterRepository
-import com.writingstudio.domain.usecase.DeleteBookUseCase
-import com.writingstudio.domain.usecase.DeleteChapterUseCase
+import com.writingstudio.domain.usecase.TrashUseCase
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
@@ -21,8 +20,7 @@ class BookDetailViewModel(
     private val bookId: String,
     books: BookRepository,
     private val chapters: ChapterRepository,
-    private val deleteChapterUseCase: DeleteChapterUseCase,
-    private val deleteBookUseCase: DeleteBookUseCase,
+    private val trash: TrashUseCase,
 ) : ViewModel() {
 
     data class UiState(
@@ -56,7 +54,10 @@ class BookDetailViewModel(
         if (title.isNotBlank()) chapters.renameChapter(id, title)
     }
 
-    fun deleteChapter(id: String) = viewModelScope.launch { deleteChapterUseCase(id) }
+    /** 휴지통으로 옮긴다 (되살릴 수 있음) */
+    fun deleteChapter(id: String) = viewModelScope.launch { trash.trashChapter(id) }
+
+    fun restoreChapter(id: String) = viewModelScope.launch { trash.restoreChapter(id) }
 
     /** 메뉴의 '위로/아래로 이동' */
     fun moveChapter(id: String, delta: Int) = viewModelScope.launch {
@@ -74,7 +75,7 @@ class BookDetailViewModel(
     }
 
     fun deleteBook() = viewModelScope.launch {
-        deleteBookUseCase(bookId)
+        trash.trashBook(bookId)
         _events.send(Event.Closed)
     }
 }

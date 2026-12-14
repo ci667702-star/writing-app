@@ -18,12 +18,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.widget.NestedScrollView
 import androidx.core.view.doOnLayout
+import androidx.core.widget.NestedScrollView
 import com.writingstudio.core.design.toTypeface
 import com.writingstudio.domain.model.FontChoice
 import kotlin.math.max
@@ -223,6 +223,16 @@ class MarkdownEditorController(val history: EditHistory) {
         restartInput(et)
         if (!et.hasFocus()) et.requestFocus()
         et.bringPointIntoView(et.selectionEnd)
+    }
+
+    /** 본문 전체를 바꾼다 (이전 버전 되돌리기). 실행 취소할 수 있다. @return 적용했는지 */
+    fun replaceAll(value: String): Boolean {
+        if (editText?.text == null) return false
+        edit { et, text, _, _ ->
+            text.replace(0, text.length, value)
+            et.setSelection(0)
+        }
+        return true
     }
 
     /** 커서 위치에 텍스트 삽입 (선택 영역은 대체) */

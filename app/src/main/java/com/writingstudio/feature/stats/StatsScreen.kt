@@ -14,8 +14,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
@@ -32,9 +30,9 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.writingstudio.appViewModel
 import com.writingstudio.core.common.Formatters
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.AppTopBar
 import com.writingstudio.core.design.EmptyState
-import com.writingstudio.domain.model.BookStatus
 import com.writingstudio.domain.model.BookSummary
 import com.writingstudio.domain.repository.BookRepository
 import kotlinx.coroutines.flow.SharingStarted
@@ -48,7 +46,6 @@ class StatsViewModel(books: BookRepository) : ViewModel() {
         val totalChars: Int = 0,
         val bookCount: Int = 0,
         val chapterCount: Int = 0,
-        val completeCount: Int = 0,
         val books: List<BookSummary> = emptyList(),
     ) {
         val maxChars: Int get() = books.maxOfOrNull { it.totalWordCount } ?: 0
@@ -60,7 +57,6 @@ class StatsViewModel(books: BookRepository) : ViewModel() {
             totalChars = list.sumOf { it.totalWordCount },
             bookCount = list.size,
             chapterCount = list.sumOf { it.chapterCount },
-            completeCount = list.count { it.book.status == BookStatus.COMPLETE },
             books = list.sortedByDescending { it.totalWordCount },
         )
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), UiState())
@@ -74,7 +70,7 @@ fun StatsScreen(modifier: Modifier, onOpenBook: (String) -> Unit) {
     Scaffold(modifier = modifier, topBar = { AppTopBar(title = "통계", onBack = null) }) { padding ->
         if (!state.loading && state.bookCount == 0) {
             EmptyState(
-                icon = Icons.Outlined.BarChart,
+                icon = AppIcons.BarChart,
                 title = "아직 통계가 없어요",
                 message = "작품을 만들고 글을 쓰면 글자 수가 여기에 모입니다.",
                 modifier = Modifier.fillMaxSize().padding(padding),
@@ -109,7 +105,8 @@ fun StatsScreen(modifier: Modifier, onOpenBook: (String) -> Unit) {
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     StatTile("작품", Formatters.count(state.bookCount), Modifier.weight(1f))
                     StatTile("챕터", Formatters.count(state.chapterCount), Modifier.weight(1f))
-                    StatTile("완결", Formatters.count(state.completeCount), Modifier.weight(1f))
+                    val average = if (state.chapterCount == 0) 0 else state.totalChars / state.chapterCount
+                    StatTile("챕터 평균", Formatters.chars(average), Modifier.weight(1f))
                 }
             }
             item {

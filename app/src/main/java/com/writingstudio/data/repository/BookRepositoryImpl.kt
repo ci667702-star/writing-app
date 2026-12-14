@@ -10,9 +10,11 @@ import com.writingstudio.data.local.toDomain
 import com.writingstudio.domain.model.Book
 import com.writingstudio.domain.model.BookDraft
 import com.writingstudio.domain.model.BookSummary
+import com.writingstudio.domain.model.TrashedBook
 import com.writingstudio.domain.repository.BookRepository
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.map
 
 class BookRepositoryImpl(
     private val db: AppDatabase,
@@ -111,4 +113,19 @@ class BookRepositoryImpl(
     override suspend fun deleteBookRecords(id: String) {
         bookDao.delete(id)
     }
+
+    override suspend fun moveToTrash(id: String) {
+        bookDao.setDeletedAt(id, clock())
+    }
+
+    override suspend fun restoreFromTrash(id: String) {
+        bookDao.setDeletedAt(id, null)
+    }
+
+    override fun observeTrash(): Flow<List<TrashedBook>> =
+        bookDao.observeTrashed().map { rows ->
+            rows.map { TrashedBook(it.id, it.title, it.coverImagePath, it.deletedAt, it.chapterCount) }
+        }
+
+    override suspend fun trashedIds(before: Long?): List<String> = bookDao.trashedIds(before)
 }

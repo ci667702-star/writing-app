@@ -6,9 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.HorizontalDivider
@@ -27,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.writingstudio.core.common.Formatters
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.domain.model.ChapterMeta
 
 /** 작품 상세의 챕터 한 줄: [손잡이] 번호. 제목 / 글자 수 · 수정일 [메뉴] */
@@ -57,7 +55,7 @@ fun ChapterRow(
             ) {
                 IconButton(onClick = {}, modifier = dragHandleModifier) {
                     Icon(
-                        Icons.Filled.DragHandle,
+                        AppIcons.DragHandle,
                         contentDescription = "끌어서 순서 바꾸기",
                         tint = MaterialTheme.colorScheme.outline,
                     )
@@ -77,7 +75,7 @@ fun ChapterRow(
                 }
                 Box {
                     IconButton(onClick = { menuOpen = true }) {
-                        Icon(Icons.Filled.MoreVert, contentDescription = "챕터 메뉴")
+                        Icon(AppIcons.MoreVert, contentDescription = "챕터 메뉴")
                     }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(text = { Text("읽기 모드로 보기") }, onClick = { menuOpen = false; onRead() })

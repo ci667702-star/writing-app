@@ -53,6 +53,8 @@ data class BookJson(
     val createdAt: Long,
     val updatedAt: Long,
     val sortOrder: Int = 0,
+    /** 휴지통에 넣은 시각 (dataVersion 2부터) */
+    val deletedAt: Long? = null,
 )
 
 @Serializable
@@ -66,6 +68,8 @@ data class ChapterJson(
     val updatedAt: Long,
     /** ZIP 안의 본문 파일 경로 */
     val contentFile: String,
+    /** 휴지통에 넣은 시각 (dataVersion 2부터) */
+    val deletedAt: Long? = null,
 )
 
 @Serializable

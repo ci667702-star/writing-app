@@ -18,12 +18,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.MenuBook
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -34,6 +28,10 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarDuration
+import androidx.compose.material3.SnackbarHost
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.SnackbarResult
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -42,6 +40,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -52,14 +51,16 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.writingstudio.appViewModel
 import com.writingstudio.core.common.Formatters
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.AppTopBar
 import com.writingstudio.core.design.BookCover
 import com.writingstudio.core.design.ConfirmDialog
-import com.writingstudio.core.design.StatusBadge
 import com.writingstudio.core.design.TextInputDialog
 import com.writingstudio.domain.model.Book
 import com.writingstudio.domain.model.ChapterMeta
+import com.writingstudio.domain.usecase.TrashUseCase
 import com.writingstudio.feature.chapter.ChapterRow
+import kotlinx.coroutines.launch
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -74,7 +75,7 @@ fun BookDetailScreen(
     onExport: () -> Unit,
 ) {
     val vm = appViewModel(key = "book-$bookId") {
-        BookDetailViewModel(bookId, it.bookRepository, it.chapterRepository, it.deleteChapter, it.deleteBook)
+        BookDetailViewModel(bookId, it.bookRepository, it.chapterRepository, it.trash)
     }
     val state by vm.state.collectAsStateWithLifecycle()
 
@@ -83,6 +84,8 @@ fun BookDetailScreen(
     var deleteTarget by remember { mutableStateOf<ChapterMeta?>(null) }
     var confirmDeleteBook by remember { mutableStateOf(false) }
     var menuOpen by remember { mutableStateOf(false) }
+    val snackbar = remember { SnackbarHostState() }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(vm) {
         vm.events.collect { event ->
@@ -101,9 +104,9 @@ fun BookDetailScreen(
     Scaffold(
         topBar = {
             AppTopBar(title = book?.title.orEmpty(), onBack = onBack) {
-                IconButton(onClick = onEditInfo) { Icon(Icons.Filled.Edit, contentDescription = "작품 정보 수정") }
+                IconButton(onClick = onEditInfo) { Icon(AppIcons.Edit, contentDescription = "작품 정보 수정") }
                 Box {
-                    IconButton(onClick = { menuOpen = true }) { Icon(Icons.Filled.MoreVert, contentDescription = "메뉴") }
+                    IconButton(onClick = { menuOpen = true }) { Icon(AppIcons.MoreVert, contentDescription = "메뉴") }
                     DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                         DropdownMenuItem(text = { Text("이미지 관리") }, onClick = { menuOpen = false; onManageImages() })
                         DropdownMenuItem(text = { Text("PDF로 출판") }, onClick = { menuOpen = false; onExport() })
@@ -116,11 +119,12 @@ fun BookDetailScreen(
                 }
             }
         },
+        snackbarHost = { SnackbarHost(snackbar) },
         floatingActionButton = {
             if (book != null) {
                 ExtendedFloatingActionButton(
                     onClick = { showAddDialog = true },
-                    icon = { Icon(Icons.Filled.Add, contentDescription = null) },
+                    icon = { Icon(AppIcons.Add, contentDescription = null) },
                     text = { Text("챕터") },
                     containerColor = MaterialTheme.colorScheme.primary,
                     contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -229,12 +233,17 @@ fun BookDetailScreen(
     deleteTarget?.let { target ->
         ConfirmDialog(
             title = "챕터 삭제",
-            message = "'${target.title}' (${Formatters.chars(target.wordCount)})을(를) 삭제합니다. 이 챕터에만 쓰인 이미지도 함께 지워지며 되돌릴 수 없어요.",
-            confirmText = "삭제",
+            message = "'${target.title}' (${Formatters.chars(target.wordCount)})을(를) 휴지통으로 옮겨요. " +
+                "${TrashUseCase.RETENTION_DAYS}일 동안 서재 서랍 메뉴의 휴지통에서 되살릴 수 있어요.",
+            confirmText = "휴지통으로",
             destructive = true,
             onConfirm = {
-                vm.deleteChapter(target.id)
                 deleteTarget = null
+                scope.launch {
+                    vm.deleteChapter(target.id).join()
+                    val result = snackbar.showSnackbar("휴지통으로 옮겼어요", actionLabel = "되돌리기", duration = SnackbarDuration.Short)
+                    if (result == SnackbarResult.ActionPerformed) vm.restoreChapter(target.id)
+                }
             },
             onDismiss = { deleteTarget = null },
         )
@@ -242,8 +251,9 @@ fun BookDetailScreen(
     if (confirmDeleteBook && book != null) {
         ConfirmDialog(
             title = "작품 삭제",
-            message = "'${book.title}'과(와) 챕터 ${state.chapters.size}개가 모두 삭제됩니다. 되돌릴 수 없어요.",
-            confirmText = "삭제",
+            message = "'${book.title}'과(와) 챕터 ${state.chapters.size}개를 휴지통으로 옮겨요. " +
+                "${TrashUseCase.RETENTION_DAYS}일 동안 서재 서랍 메뉴의 휴지통에서 되살릴 수 있어요.",
+            confirmText = "휴지통으로",
             destructive = true,
             onConfirm = {
                 confirmDeleteBook = false
@@ -272,19 +282,9 @@ private fun BookHeader(
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(book.title, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    book.author.ifBlank { "작가 미정" },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(8.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    StatusBadge(book.status)
-                    book.genre?.let {
-                        Spacer(Modifier.width(8.dp))
-                        Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                    }
+                book.genre?.let {
+                    Spacer(Modifier.height(6.dp))
+                    Text(it, style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
             }
         }
@@ -292,12 +292,12 @@ private fun BookHeader(
         Spacer(Modifier.height(16.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onReadFromStart, enabled = chapterCount > 0, modifier = Modifier.weight(1f)) {
-                Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(AppIcons.MenuBook, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("처음부터 읽기")
             }
             OutlinedButton(onClick = onExport, enabled = chapterCount > 0, modifier = Modifier.weight(1f)) {
-                Icon(Icons.Outlined.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(AppIcons.PictureAsPdf, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text("PDF 출판")
             }
@@ -344,7 +344,6 @@ private fun BookHeader(
                         }
                     }
                 }
-                MetaRow("상태", book.status.label)
                 MetaRow("글자 수", Formatters.chars(totalChars))
                 MetaRow("챕터", "${chapterCount}개")
                 MetaRow("만든 날", Formatters.date(book.createdAt))

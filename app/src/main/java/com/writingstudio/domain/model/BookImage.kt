@@ -13,9 +13,11 @@ data class BookImage(
 data class ImageUsage(
     val chapters: List<ChapterRef>,
     val coverOf: List<BookRef>,
+    /** 이전 버전 기록에서 쓰이는 횟수 (되돌릴 때 이미지가 남아 있도록 지우지 않는다) */
+    val versionCount: Int = 0,
 ) {
-    val isUsed: Boolean get() = chapters.isNotEmpty() || coverOf.isNotEmpty()
-    val count: Int get() = chapters.size + coverOf.size
+    val isUsed: Boolean get() = chapters.isNotEmpty() || coverOf.isNotEmpty() || versionCount > 0
+    val count: Int get() = chapters.size + coverOf.size + versionCount
 
     companion object {
         val UNUSED = ImageUsage(emptyList(), emptyList())

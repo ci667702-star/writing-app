@@ -13,7 +13,9 @@ import com.writingstudio.domain.model.AppSettings
 import com.writingstudio.domain.repository.SettingsRepository
 import com.writingstudio.domain.usecase.DeleteBookUseCase
 import com.writingstudio.domain.usecase.DeleteChapterUseCase
+import com.writingstudio.domain.usecase.RestoreVersionUseCase
 import com.writingstudio.domain.usecase.SaveChapterContentUseCase
+import com.writingstudio.domain.usecase.TrashUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import java.io.File
@@ -51,6 +53,8 @@ class TestEnv : AutoCloseable {
     val saveContent = SaveChapterContentUseCase(chapters)
     val deleteChapter = DeleteChapterUseCase(chapters, images)
     val deleteBook = DeleteBookUseCase(books, chapters, images)
+    val trash = TrashUseCase(books, chapters, deleteBook, deleteChapter, clock)
+    val restoreVersion = RestoreVersionUseCase(chapters, saveContent)
 
     val backup = BackupManager(db, storage, settings, root, "1.0.0-test", 1, clock)
 

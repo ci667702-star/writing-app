@@ -12,14 +12,16 @@ interface BookDao {
     @Query(
         """
         SELECT b.*,
-            (SELECT COUNT(*) FROM chapters c WHERE c.bookId = b.id) AS chapterCount,
-            (SELECT COALESCE(SUM(c.wordCount), 0) FROM chapters c WHERE c.bookId = b.id) AS totalWordCount
+            (SELECT COUNT(*) FROM chapters c WHERE c.bookId = b.id AND c.deletedAt IS NULL) AS chapterCount,
+            (SELECT COALESCE(SUM(c.wordCount), 0) FROM chapters c WHERE c.bookId = b.id AND c.deletedAt IS NULL) AS totalWordCount
         FROM books b
+        WHERE b.deletedAt IS NULL
         """,
     )
     fun observeBooksWithStats(): Flow<List<BookWithStats>>
 
-    @Query("SELECT * FROM books WHERE id = :id")
+    /** 휴지통에 있는 작품은 null (작품 화면이 닫힌다) */
+    @Query("SELECT * FROM books WHERE id = :id AND deletedAt IS NULL")
     fun observeBook(id: String): Flow<BookEntity?>
 
     @Query("SELECT * FROM books WHERE id = :id")
@@ -61,6 +63,24 @@ interface BookDao {
 
     @Query("SELECT id, title FROM books WHERE coverImagePath = :path")
     suspend fun booksUsingCover(path: String): List<BookRefRow>
+
+    // ---- 휴지통 ----
+
+    @Query("UPDATE books SET deletedAt = :time WHERE id = :id")
+    suspend fun setDeletedAt(id: String, time: Long?)
+
+    @Query(
+        """
+        SELECT b.id, b.title, b.coverImagePath, b.deletedAt,
+            (SELECT COUNT(*) FROM chapters c WHERE c.bookId = b.id AND c.deletedAt IS NULL) AS chapterCount
+        FROM books b WHERE b.deletedAt IS NOT NULL ORDER BY b.deletedAt DESC
+        """,
+    )
+    fun observeTrashed(): Flow<List<TrashedBookRow>>
+
+    /** [before] 보다 먼저 휴지통에 들어간 작품 (null 이면 전부) */
+    @Query("SELECT id FROM books WHERE deletedAt IS NOT NULL AND (:before IS NULL OR deletedAt < :before)")
+    suspend fun trashedIds(before: Long?): List<String>
 }
 
 @Dao
@@ -68,7 +88,7 @@ interface ChapterDao {
     @Query(
         """
         SELECT id, bookId, title, sortOrder, wordCount, createdAt, updatedAt FROM chapters
-        WHERE bookId = :bookId ORDER BY sortOrder, createdAt
+        WHERE bookId = :bookId AND deletedAt IS NULL ORDER BY sortOrder, createdAt
         """,
     )
     fun observeMetas(bookId: String): Flow<List<ChapterMetaRow>>
@@ -76,7 +96,7 @@ interface ChapterDao {
     @Query(
         """
         SELECT id, bookId, title, sortOrder, wordCount, createdAt, updatedAt FROM chapters
-        WHERE bookId = :bookId ORDER BY sortOrder, createdAt
+        WHERE bookId = :bookId AND deletedAt IS NULL ORDER BY sortOrder, createdAt
         """,
     )
     suspend fun getMetas(bookId: String): List<ChapterMetaRow>
@@ -87,8 +107,12 @@ interface ChapterDao {
     @Query("SELECT * FROM chapters WHERE id = :id")
     suspend fun get(id: String): ChapterEntity?
 
+    /** 휴지통에 있는 챕터까지 모두 (작품을 완전히 지울 때 등) */
     @Query("SELECT * FROM chapters WHERE bookId = :bookId ORDER BY sortOrder, createdAt")
     suspend fun getForBook(bookId: String): List<ChapterEntity>
+
+    @Query("SELECT * FROM chapters WHERE bookId = :bookId AND deletedAt IS NULL ORDER BY sortOrder, createdAt")
+    suspend fun getActiveForBook(bookId: String): List<ChapterEntity>
 
     @Query("SELECT * FROM chapters ORDER BY bookId, sortOrder")
     suspend fun getAll(): List<ChapterEntity>
@@ -118,25 +142,65 @@ interface ChapterDao {
     @Query("SELECT id, bookId, title FROM chapters WHERE instr(markdownContent, :needle) > 0")
     suspend fun findReferencing(needle: String): List<ChapterRefRow>
 
+    /**
+     * 대소문자 구분 없이 찾기. SQLite lower() 는 영문만 바꾸므로 검색어에 영문이 있을 때만 쓴다
+     * (본문 전체를 소문자로 복사하므로 느리다).
+     */
     @Query(
         """
         SELECT c.id AS chapterId, c.bookId AS bookId, b.title AS bookTitle, c.title AS chapterTitle,
             substr(c.markdownContent, max(1, instr(lower(c.markdownContent), lower(:query)) - 40), 160) AS snippet
         FROM chapters c JOIN books b ON b.id = c.bookId
-        WHERE instr(lower(c.markdownContent), lower(:query)) > 0 OR instr(lower(c.title), lower(:query)) > 0
+        WHERE (instr(lower(c.markdownContent), lower(:query)) > 0 OR instr(lower(c.title), lower(:query)) > 0)
+            AND c.deletedAt IS NULL AND b.deletedAt IS NULL
         ORDER BY c.updatedAt DESC
         LIMIT :limit
         """,
     )
-    suspend fun search(query: String, limit: Int): List<ChapterSearchRow>
+    suspend fun searchIgnoreCase(query: String, limit: Int): List<ChapterSearchRow>
+
+    /** 그대로 찾기. 한글·숫자처럼 대소문자가 없는 검색어용으로, 본문을 복사하지 않아 3~10배 빠르다. */
+    @Query(
+        """
+        SELECT c.id AS chapterId, c.bookId AS bookId, b.title AS bookTitle, c.title AS chapterTitle,
+            substr(c.markdownContent, max(1, instr(c.markdownContent, :query) - 40), 160) AS snippet
+        FROM chapters c JOIN books b ON b.id = c.bookId
+        WHERE (instr(c.markdownContent, :query) > 0 OR instr(c.title, :query) > 0)
+            AND c.deletedAt IS NULL AND b.deletedAt IS NULL
+        ORDER BY c.updatedAt DESC
+        LIMIT :limit
+        """,
+    )
+    suspend fun searchExact(query: String, limit: Int): List<ChapterSearchRow>
 
     @Query(
         """
         SELECT c.id AS chapterId, c.title AS chapterTitle, b.id AS bookId, b.title AS bookTitle
-        FROM chapters c JOIN books b ON b.id = c.bookId WHERE c.id = :id
+        FROM chapters c JOIN books b ON b.id = c.bookId
+        WHERE c.id = :id AND c.deletedAt IS NULL AND b.deletedAt IS NULL
         """,
     )
     fun observeRecent(id: String): Flow<RecentChapterRow?>
+
+    // ---- 휴지통 ----
+
+    @Query("UPDATE chapters SET deletedAt = :time WHERE id = :id")
+    suspend fun setDeletedAt(id: String, time: Long?)
+
+    /** 따로 휴지통에 넣은 챕터 (작품째 휴지통에 있는 챕터는 작품과 함께 다룬다) */
+    @Query(
+        """
+        SELECT c.id, c.bookId, b.title AS bookTitle, c.title, c.wordCount, c.deletedAt
+        FROM chapters c JOIN books b ON b.id = c.bookId
+        WHERE c.deletedAt IS NOT NULL AND b.deletedAt IS NULL
+        ORDER BY c.deletedAt DESC
+        """,
+    )
+    fun observeTrashed(): Flow<List<TrashedChapterRow>>
+
+    /** [before] 보다 먼저 휴지통에 들어간 챕터 (null 이면 전부) */
+    @Query("SELECT id FROM chapters WHERE deletedAt IS NOT NULL AND (:before IS NULL OR deletedAt < :before)")
+    suspend fun trashedIds(before: Long?): List<String>
 }
 
 @Dao
@@ -186,4 +250,58 @@ interface ImageDao {
 
     @Query("UPDATE images SET bookId = :bookId WHERE id = :id")
     suspend fun moveToBook(id: String, bookId: String)
+}
+
+@Dao
+interface VersionDao {
+    @Insert(onConflict = OnConflictStrategy.ABORT)
+    suspend fun insert(version: ChapterVersionEntity)
+
+    /** 챕터마다 최근 [keep] 개만 남긴다 */
+    @Query(
+        """
+        DELETE FROM chapter_versions WHERE chapterId = :chapterId AND id NOT IN (
+            SELECT id FROM chapter_versions WHERE chapterId = :chapterId ORDER BY createdAt DESC, rowid DESC LIMIT :keep
+        )
+        """,
+    )
+    suspend fun prune(chapterId: String, keep: Int)
+
+    @Query(
+        """
+        SELECT v.id, v.chapterId, c.bookId, b.title AS bookTitle, c.title AS chapterTitle,
+            v.title AS versionTitle, v.wordCount, v.savedAt, v.createdAt, v.reason
+        FROM chapter_versions v JOIN chapters c ON c.id = v.chapterId JOIN books b ON b.id = c.bookId
+        WHERE c.deletedAt IS NULL AND b.deletedAt IS NULL
+        ORDER BY v.createdAt DESC, v.rowid DESC
+        """,
+    )
+    fun observeAll(): Flow<List<VersionMetaRow>>
+
+    @Query(
+        """
+        SELECT v.id, v.chapterId, c.bookId, b.title AS bookTitle, c.title AS chapterTitle,
+            v.title AS versionTitle, v.wordCount, v.savedAt, v.createdAt, v.reason
+        FROM chapter_versions v JOIN chapters c ON c.id = v.chapterId JOIN books b ON b.id = c.bookId
+        WHERE v.chapterId = :chapterId
+        ORDER BY v.createdAt DESC, v.rowid DESC
+        """,
+    )
+    fun observeForChapter(chapterId: String): Flow<List<VersionMetaRow>>
+
+    @Query("SELECT * FROM chapter_versions WHERE id = :id")
+    suspend fun get(id: String): ChapterVersionEntity?
+
+    @Query("SELECT * FROM chapter_versions WHERE chapterId = :chapterId ORDER BY createdAt DESC, rowid DESC")
+    suspend fun getForChapter(chapterId: String): List<ChapterVersionEntity>
+
+    @Query("SELECT * FROM chapter_versions WHERE chapterId = :chapterId ORDER BY createdAt DESC, rowid DESC LIMIT 1")
+    suspend fun latest(chapterId: String): ChapterVersionEntity?
+
+    @Query("SELECT COUNT(*) FROM chapter_versions WHERE chapterId = :chapterId")
+    suspend fun countForChapter(chapterId: String): Int
+
+    /** 이전 버전 본문에서 쓰이는 이미지는 지우지 않도록 확인용 */
+    @Query("SELECT COUNT(*) FROM chapter_versions WHERE instr(markdownContent, :needle) > 0")
+    suspend fun countReferencing(needle: String): Int
 }

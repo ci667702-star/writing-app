@@ -13,8 +13,9 @@ class SaveChapterContentUseCase(
     private val chapters: ChapterRepository,
 ) {
     /** @return 저장된 본문의 통계. 챕터가 이미 삭제됐으면 null */
-    suspend operator fun invoke(chapterId: String, markdown: String): TextStats? {
-        val stats = withContext(Dispatchers.Default) { TextCounter.count(markdown) }
+    suspend operator fun invoke(chapterId: String, markdown: String, knownStats: TextStats? = null): TextStats? {
+        // 편집 화면이 같은 본문으로 이미 센 통계가 있으면 다시 파싱하지 않는다
+        val stats = knownStats ?: withContext(Dispatchers.Default) { TextCounter.count(markdown) }
         val saved = chapters.saveContent(chapterId, markdown, stats.characters)
         return if (saved) stats else null
     }
@@ -32,6 +33,8 @@ class DeleteChapterUseCase(
         val chapter = chapters.getChapter(chapterId) ?: return
         val candidates = buildSet {
             addAll(ImageReferences.extract(chapter.markdownContent))
+            // 이전 버전에서만 쓰이던 이미지도 버전과 함께 정리 대상
+            chapters.getVersions(chapterId).forEach { addAll(ImageReferences.extract(it.markdownContent)) }
             images.getImages(chapter.bookId).filter { it.chapterId == chapterId }.forEach { add(it.relativePath) }
         }
         chapters.deleteChapterRecord(chapterId)

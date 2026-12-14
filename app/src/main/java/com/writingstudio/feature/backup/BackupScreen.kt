@@ -19,8 +19,6 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.History
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
@@ -54,6 +52,7 @@ import com.writingstudio.AppContainer
 import com.writingstudio.LocalAppContainer
 import com.writingstudio.appViewModel
 import com.writingstudio.core.common.Formatters
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.AppTopBar
 import com.writingstudio.core.design.ConfirmDialog
 import com.writingstudio.core.design.SectionHeader
@@ -301,7 +300,7 @@ fun BackupScreen(onBack: () -> Unit) {
                                 .padding(horizontal = 20.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Outlined.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                            Icon(AppIcons.History, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                             Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(Formatters.dateTime(backup.createdAt), style = MaterialTheme.typography.bodyLarge)

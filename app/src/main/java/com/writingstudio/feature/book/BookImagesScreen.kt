@@ -21,8 +21,6 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.PhotoLibrary
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -49,6 +47,7 @@ import androidx.lifecycle.viewModelScope
 import coil3.compose.AsyncImage
 import com.writingstudio.appViewModel
 import com.writingstudio.core.common.Formatters
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.AppTopBar
 import com.writingstudio.core.design.ConfirmDialog
 import com.writingstudio.core.design.EmptyState
@@ -147,7 +146,7 @@ fun BookImagesScreen(bookId: String, onBack: () -> Unit) {
     ) { padding ->
         if (!state.loading && state.items.isEmpty()) {
             EmptyState(
-                icon = Icons.Outlined.PhotoLibrary,
+                icon = AppIcons.PhotoLibrary,
                 title = "이미지가 없어요",
                 message = "에디터의 이미지 버튼이나 작품 정보의 표지 선택으로 추가할 수 있어요.",
                 modifier = Modifier.fillMaxSize().padding(padding),
@@ -280,6 +279,9 @@ private fun ImageDetailDialog(
                         }
                         item.usage.chapters.forEach {
                             Text("· 챕터: ${it.title}", style = MaterialTheme.typography.bodySmall)
+                        }
+                        if (item.usage.versionCount > 0) {
+                            Text("· 이전 버전 기록 ${item.usage.versionCount}개", style = MaterialTheme.typography.bodySmall)
                         }
                     }
                 }

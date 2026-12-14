@@ -45,3 +45,33 @@ data class RecentChapterRow(
     val bookId: String,
     val bookTitle: String,
 )
+
+data class TrashedBookRow(
+    val id: String,
+    val title: String,
+    val coverImagePath: String?,
+    val deletedAt: Long,
+    val chapterCount: Int,
+)
+
+data class TrashedChapterRow(
+    val id: String,
+    val bookId: String,
+    val bookTitle: String,
+    val title: String,
+    val wordCount: Int,
+    val deletedAt: Long,
+)
+
+data class VersionMetaRow(
+    val id: String,
+    val chapterId: String,
+    val bookId: String,
+    val bookTitle: String,
+    val chapterTitle: String,
+    val versionTitle: String,
+    val wordCount: Int,
+    val savedAt: Long,
+    val createdAt: Long,
+    val reason: String,
+)

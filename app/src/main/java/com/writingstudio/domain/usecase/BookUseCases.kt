@@ -32,7 +32,10 @@ class DeleteBookUseCase(
         }
         // DB 에 등록되지 않았지만 본문/표지에서 참조하던 파일도 정리 대상
         book.coverImagePath?.let { candidates += it }
-        chapters.getChapters(bookId).forEach { candidates += ImageReferences.extract(it.markdownContent) }
+        for (chapter in chapters.getChapters(bookId, includeTrashed = true)) {
+            candidates += ImageReferences.extract(chapter.markdownContent)
+            chapters.getVersions(chapter.id).forEach { candidates += ImageReferences.extract(it.markdownContent) }
+        }
 
         books.deleteBookRecords(bookId)
         // 다른 작품 소속으로 남은 이미지(행이 있는 것)는 건드리지 않는다

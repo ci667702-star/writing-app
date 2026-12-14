@@ -25,12 +25,6 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowLeft
-import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.TextFields
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -58,6 +52,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.writingstudio.appViewModel
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.LocalDarkTheme
 import com.writingstudio.core.design.ReaderPalette
 import com.writingstudio.core.design.readerPalette
@@ -153,7 +148,7 @@ fun ReaderScreen(
                 Column(Modifier.statusBarsPadding()) {
                     Row(Modifier.fillMaxWidth().height(56.dp), verticalAlignment = Alignment.CenterVertically) {
                         IconButton(onClick = onBack) {
-                            Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로", tint = palette.text)
+                            Icon(AppIcons.ArrowBack, contentDescription = "뒤로", tint = palette.text)
                         }
                         Text(
                             state.chapterTitle,
@@ -163,10 +158,10 @@ fun ReaderScreen(
                             modifier = Modifier.weight(1f),
                         )
                         IconButton(onClick = { onEdit(state.chapterId) }, enabled = state.chapterId.isNotEmpty()) {
-                            Icon(Icons.Filled.Edit, contentDescription = "이 챕터 편집", tint = palette.text)
+                            Icon(AppIcons.Edit, contentDescription = "이 챕터 편집", tint = palette.text)
                         }
                         IconButton(onClick = { showSettings = true }) {
-                            Icon(Icons.Filled.TextFields, contentDescription = "읽기 설정", tint = palette.text)
+                            Icon(AppIcons.TextFields, contentDescription = "읽기 설정", tint = palette.text)
                         }
                     }
                     HorizontalDivider(color = palette.rule)
@@ -183,7 +178,7 @@ fun ReaderScreen(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         TextButton(onClick = { state.previousId?.let(vm::goTo) }, enabled = state.previousId != null) {
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowLeft, contentDescription = null, tint = palette.text)
+                            Icon(AppIcons.KeyboardArrowLeft, contentDescription = null, tint = palette.text)
                             Text("이전", color = if (state.previousId != null) palette.text else palette.secondary)
                         }
                         Text(
@@ -195,7 +190,7 @@ fun ReaderScreen(
                         )
                         TextButton(onClick = { state.nextId?.let(vm::goTo) }, enabled = state.nextId != null) {
                             Text("다음", color = if (state.nextId != null) palette.text else palette.secondary)
-                            Icon(Icons.AutoMirrored.Filled.KeyboardArrowRight, contentDescription = null, tint = palette.text)
+                            Icon(AppIcons.KeyboardArrowRight, contentDescription = null, tint = palette.text)
                         }
                     }
                 }

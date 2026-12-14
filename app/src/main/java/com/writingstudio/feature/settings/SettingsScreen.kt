@@ -15,10 +15,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.HelpOutline
-import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
-import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -49,6 +45,7 @@ import com.writingstudio.AppContainer
 import com.writingstudio.BuildConfig
 import com.writingstudio.appViewModel
 import com.writingstudio.core.common.Formatters
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.AppTopBar
 import com.writingstudio.core.design.ConfirmDialog
 import com.writingstudio.core.design.LabeledSlider
@@ -238,8 +235,8 @@ fun SettingsScreen(
             item { SectionHeader("작품") }
             item {
                 NavRow(
-                    title = "기본 작가명",
-                    subtitle = settings.defaultAuthor.ifBlank { "설정 안 함" },
+                    title = "작가명",
+                    subtitle = settings.defaultAuthor.ifBlank { "설정 안 함 · PDF 속표지에 들어갑니다" },
                     onClick = { authorDialog = true },
                 )
             }
@@ -272,9 +269,9 @@ fun SettingsScreen(
 
     if (authorDialog && settings != null) {
         TextInputDialog(
-            title = "기본 작가명",
+            title = "작가명",
             initialValue = settings.defaultAuthor,
-            label = "새 작품을 만들 때 미리 채워집니다",
+            label = "PDF 속표지에 들어갑니다",
             confirmText = "저장",
             allowEmpty = true,
             onConfirm = { name ->
@@ -317,7 +314,7 @@ private fun BackupWarningCard(lastBackupAt: Long?, onBackup: () -> Unit) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Row(Modifier.clickable(onClick = onBackup).padding(16.dp), verticalAlignment = Alignment.Top) {
-            Icon(Icons.Outlined.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(AppIcons.WarningAmber, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f)) {
                 Text("글은 이 기기에만 저장돼요", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
@@ -411,7 +408,7 @@ private fun NavRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (icon) {
-            Icon(Icons.AutoMirrored.Outlined.HelpOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+            Icon(AppIcons.HelpOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(12.dp))
         }
         Column(Modifier.weight(1f)) {
@@ -424,7 +421,7 @@ private fun NavRow(
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
-        Icon(Icons.AutoMirrored.Outlined.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
+        Icon(AppIcons.KeyboardArrowRight, contentDescription = null, tint = MaterialTheme.colorScheme.outline)
     }
 }
 

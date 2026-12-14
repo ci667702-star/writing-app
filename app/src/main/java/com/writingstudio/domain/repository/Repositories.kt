@@ -8,9 +8,14 @@ import com.writingstudio.domain.model.BookImage
 import com.writingstudio.domain.model.BookSummary
 import com.writingstudio.domain.model.Chapter
 import com.writingstudio.domain.model.ChapterMeta
+import com.writingstudio.domain.model.ChapterVersion
+import com.writingstudio.domain.model.ChapterVersionMeta
 import com.writingstudio.domain.model.ImageUsage
 import com.writingstudio.domain.model.RecentChapter
 import com.writingstudio.domain.model.SearchHit
+import com.writingstudio.domain.model.TrashedBook
+import com.writingstudio.domain.model.TrashedChapter
+import com.writingstudio.domain.model.VersionReason
 import kotlinx.coroutines.flow.Flow
 import java.io.File
 
@@ -28,6 +33,14 @@ interface BookRepository {
 
     /** DB 행만 지운다 (챕터/태그/이미지 행은 CASCADE). 파일 정리는 DeleteBookUseCase 가 한다. */
     suspend fun deleteBookRecords(id: String)
+
+    // 휴지통
+    suspend fun moveToTrash(id: String)
+    suspend fun restoreFromTrash(id: String)
+    fun observeTrash(): Flow<List<TrashedBook>>
+
+    /** [before] 보다 먼저 휴지통에 들어간 작품 id (null 이면 전부) */
+    suspend fun trashedIds(before: Long?): List<String>
 }
 
 interface ChapterRepository {
@@ -35,7 +48,8 @@ interface ChapterRepository {
     fun observeChapterMeta(id: String): Flow<ChapterMeta?>
     suspend fun getChapter(id: String): Chapter?
     suspend fun getChapterMetas(bookId: String): List<ChapterMeta>
-    suspend fun getChapters(bookId: String): List<Chapter>
+    /** @param includeTrashed 휴지통에 있는 챕터도 포함할지 (작품을 완전히 지울 때 등) */
+    suspend fun getChapters(bookId: String, includeTrashed: Boolean = false): List<Chapter>
 
     /** @return 새 챕터 id */
     suspend fun createChapter(bookId: String, title: String): String
@@ -47,6 +61,31 @@ interface ChapterRepository {
     suspend fun deleteChapterRecord(id: String)
     suspend fun search(query: String, limit: Int = 100): List<SearchHit>
     fun observeRecent(chapterId: String): Flow<RecentChapter?>
+
+    // 휴지통
+    suspend fun moveToTrash(id: String)
+    suspend fun restoreFromTrash(id: String)
+    fun observeTrash(): Flow<List<TrashedChapter>>
+    suspend fun trashedIds(before: Long?): List<String>
+
+    // 버전 기록
+    /** @param chapterId null 이면 모든 챕터 (휴지통에 있는 것 제외) */
+    fun observeVersions(chapterId: String?): Flow<List<ChapterVersionMeta>>
+    suspend fun getVersion(id: String): ChapterVersion?
+    suspend fun getVersions(chapterId: String): List<ChapterVersion>
+
+    /**
+     * 버전을 남기고 챕터마다 최근 [maxVersions] 개만 보관한다.
+     * 가장 최근 버전과 내용이 같으면 남기지 않는다. @return 새로 남겼는지
+     */
+    suspend fun addVersion(
+        chapterId: String,
+        title: String,
+        markdown: String,
+        wordCount: Int,
+        savedAt: Long,
+        reason: VersionReason,
+    ): Boolean
 }
 
 interface ImageRepository {

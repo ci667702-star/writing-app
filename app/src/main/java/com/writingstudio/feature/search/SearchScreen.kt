@@ -18,9 +18,6 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Close
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -48,6 +45,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewModelScope
 import com.writingstudio.appViewModel
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.BookCover
 import com.writingstudio.domain.model.BookSummary
 import com.writingstudio.domain.model.SearchHit
@@ -115,7 +113,7 @@ fun SearchScreen(
             Surface(color = MaterialTheme.colorScheme.surface) {
                 Column(Modifier.statusBarsPadding()) {
                     Row(Modifier.fillMaxWidth().height(60.dp).padding(end = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                        IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = "뒤로") }
+                        IconButton(onClick = onBack) { Icon(AppIcons.ArrowBack, contentDescription = "뒤로") }
                         Box(
                             Modifier
                                 .weight(1f)
@@ -146,7 +144,7 @@ fun SearchScreen(
                             )
                         }
                         if (query.isNotEmpty()) {
-                            IconButton(onClick = { vm.query.value = "" }) { Icon(Icons.Filled.Close, contentDescription = "지우기") }
+                            IconButton(onClick = { vm.query.value = "" }) { Icon(AppIcons.Close, contentDescription = "지우기") }
                         }
                     }
                     HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)

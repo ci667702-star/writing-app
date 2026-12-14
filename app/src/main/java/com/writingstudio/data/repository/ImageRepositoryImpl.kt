@@ -27,6 +27,7 @@ class ImageRepositoryImpl(
     private val imageDao = db.imageDao()
     private val chapterDao = db.chapterDao()
     private val bookDao = db.bookDao()
+    private val versionDao = db.versionDao()
 
     override suspend fun importToStorage(uri: Uri): String =
         (importer ?: error("이미지 가져오기를 사용할 수 없습니다")).import(uri)
@@ -50,6 +51,7 @@ class ImageRepositoryImpl(
     override suspend fun usageOf(relativePath: String): ImageUsage = ImageUsage(
         chapters = chapterDao.findReferencing(relativePath).map { it.toDomain() },
         coverOf = bookDao.booksUsingCover(relativePath).map { BookRef(it.id, it.title) },
+        versionCount = versionDao.countReferencing(relativePath),
     )
 
     override suspend fun moveToBook(imageId: String, bookId: String) {

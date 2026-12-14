@@ -18,8 +18,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -37,8 +35,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -52,6 +50,7 @@ import com.writingstudio.AppContainer
 import com.writingstudio.LocalAppContainer
 import com.writingstudio.appViewModel
 import com.writingstudio.core.common.Formatters
+import com.writingstudio.core.design.AppIcons
 import com.writingstudio.core.design.AppTopBar
 import com.writingstudio.core.design.LabeledSlider
 import com.writingstudio.core.design.SectionHeader
@@ -125,7 +124,9 @@ class ExportViewModel(private val container: AppContainer, private val bookId: S
             try {
                 val chapters = container.chapterRepository.getChapters(bookId)
                 val file = container.exportFiles.newFile(book.title, "pdf")
-                val result = container.pdfExporter.export(book, chapters, current.options, file) { p ->
+                // 작가명은 설정에서 관리한다 (예전에 작품별로 넣어 둔 값은 설정이 비어 있을 때만 사용)
+                val author = container.settingsRepository.current().defaultAuthor.ifBlank { book.author }
+                val result = container.pdfExporter.export(book.copy(author = author), chapters, current.options, file) { p ->
                     _state.update { it.copy(progress = p) }
                 }
                 _state.update { it.copy(progress = null, result = result) }
@@ -323,7 +324,7 @@ private fun ResultCard(result: PdfExportResult) {
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
     ) {
         Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Outlined.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(AppIcons.CheckCircle, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(12.dp))
             Column {
                 Text("PDF를 만들었어요", style = MaterialTheme.typography.titleSmall)
