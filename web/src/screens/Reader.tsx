@@ -21,6 +21,7 @@ export function ReaderScreen({ chapterId }: { chapterId: string }) {
   const [bars, setBars] = useState(true)
   const [sheet, setSheet] = useState(false)
   const [progress, setProgress] = useState(0)
+  const [atTop, setAtTop] = useState(true)
   const scrollRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -54,6 +55,7 @@ export function ReaderScreen({ chapterId }: { chapterId: string }) {
       rememberScroll(key, el.scrollTop)
       const max = el.scrollHeight - el.clientHeight
       setProgress(max > 0 ? Math.min(1, el.scrollTop / max) : 1)
+      setAtTop(el.scrollTop < 2)
     }
     onScroll()
     el.addEventListener('scroll', onScroll, { passive: true })
@@ -64,6 +66,10 @@ export function ReaderScreen({ chapterId }: { chapterId: string }) {
   const prev = index > 0 ? siblings[index - 1] : null
   const next = index >= 0 && index < siblings.length - 1 ? siblings[index + 1] : null
   const go = (c: ChapterMeta) => replace(`/read/${c.id}`)
+  const jump = (edge: 'top' | 'bottom') => {
+    const el = scrollRef.current
+    el?.scrollTo({ top: edge === 'top' ? 0 : el.scrollHeight, behavior: 'smooth' })
+  }
   const theme = resolveReaderTheme(settings.readerTheme, dark)
 
   return (
@@ -127,7 +133,8 @@ export function ReaderScreen({ chapterId }: { chapterId: string }) {
       </div>
       <div className={`reader-bar bottom${bars ? '' : ' hidden'}`}>
         <IconButton icon="KeyboardArrowLeft" label="이전 챕터" disabled={!prev} onClick={() => prev && go(prev)} />
-        <div style={{ flex: 1, padding: '0 8px' }}>
+        <IconButton icon="VerticalAlignTop" label="맨 위로" disabled={atTop} onClick={() => jump('top')} />
+        <div style={{ flex: 1, minWidth: 0, padding: '0 4px' }}>
           <div style={{ height: 3, borderRadius: 2, background: 'var(--r-rule)', overflow: 'hidden' }}>
             <div style={{ width: `${progress * 100}%`, height: '100%', background: 'var(--r-accent)' }} />
           </div>
@@ -135,6 +142,7 @@ export function ReaderScreen({ chapterId }: { chapterId: string }) {
             {index >= 0 ? `${index + 1} / ${siblings.length}` : ''} · {Math.round(progress * 100)}%
           </div>
         </div>
+        <IconButton icon="VerticalAlignBottom" label="맨 아래로" disabled={progress >= 1} onClick={() => jump('bottom')} />
         <IconButton icon="KeyboardArrowRight" label="다음 챕터" disabled={!next} onClick={() => next && go(next)} />
       </div>
       {sheet && (

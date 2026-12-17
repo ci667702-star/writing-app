@@ -157,7 +157,8 @@ object MarkdownParser {
             if (sb.length > start) spans += MdSpan(start, sb.length, style, url)
         }
 
-        fun build(): MdInline = MdInline(sb.toString(), spans.toList())
+        /** 글자와 서식 구간을 묶고, 그냥 적은 주소에 링크를 더한다 */
+        fun build(): MdInline = AutoLink.apply(MdInline(sb.toString(), spans.toList()))
 
         fun buildAndReset(): MdInline {
             val result = build()

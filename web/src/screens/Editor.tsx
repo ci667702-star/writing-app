@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react'
 import { EditHistory, diffText } from '../lib/editHistory'
-import { cycleHeading, findAll, insert, insertBlock, insertCode, insertLink, SYMBOLS, toggleLinePrefix, wrap, type EditState } from '../lib/editorOps'
+import { cycleHeading, findAll, insert, insertBlock, insertCode, insertLink, toggleLinePrefix, wrap, type EditState } from '../lib/editorOps'
 import { Formatters } from '../lib/format'
 import { importImageFile } from '../lib/images'
 import { countText, EMPTY_STATS, imageMarkdown, type TextStats } from '../lib/markdown'
 import { addVersion, getBook, getChapter, registerImage, renameChapter, saveContent } from '../lib/repo'
+import { FORMAT_TOOLS, MOVE_TOOLS, SYMBOL_TOOLS } from '../lib/toolbar'
 import type { ChapterVersion, ChapterVersionMeta } from '../lib/types'
 import { goBack, navigate } from '../router'
 import { fontFamily, setSettings, useSettings } from '../state'
@@ -12,10 +13,10 @@ import { useLiveQuery } from 'dexie-react-hooks'
 import { versionList } from '../lib/repo'
 import { VERSION_REASON_LABEL } from '../lib/types'
 import { Icon, IconButton } from '../ui/Icon'
-import type { IconName } from '../ui/iconPaths'
 import { MarkdownView } from '../ui/MarkdownView'
 import { alert, openMenu, prompt, Sheet, showSnackbar } from '../ui/overlay'
 import { scrollTextareaTo } from '../ui/textMeasure'
+import { ToolbarSettingsSheet } from '../ui/ToolbarSettingsSheet'
 import { VersionPreviewSheet } from '../ui/VersionSheet'
 
 type SaveState = { kind: 'saved'; at: number | null } | { kind: 'dirty' } | { kind: 'saving' } | { kind: 'failed'; reason: string }
@@ -57,6 +58,7 @@ export function EditorScreen({ chapterId, jumpTo, findQuery }: { chapterId: stri
   const taRef = useRef<HTMLTextAreaElement>(null)
   const backdropRef = useRef<HTMLDivElement>(null)
   const fileRef = useRef<HTMLInputElement>(null)
+  const previewRef = useRef<HTMLDivElement>(null)
   useVisualViewport(rootRef)
 
   const [loaded, setLoaded] = useState<Opened | null | 'missing'>(null)
@@ -71,6 +73,7 @@ export function EditorScreen({ chapterId, jumpTo, findQuery }: { chapterId: stri
   const [history] = useState(() => new EditHistory())
   const [, setHistoryTick] = useState(0)
   const [versionsOpen, setVersionsOpen] = useState(false)
+  const [toolbarSettingsOpen, setToolbarSettingsOpen] = useState(false)
   // 찾기
   const [findOpen, setFindOpen] = useState(false)
   const [query, setQuery] = useState('')
@@ -329,6 +332,21 @@ export function EditorScreen({ chapterId, jumpTo, findQuery }: { chapterId: stri
     if (ta && bd) bd.scrollTop = ta.scrollTop
   }
 
+  /** 맨 위로·맨 아래로: 작성 모드에서는 커서도 함께 옮긴다 (이어 쓰기 편하도록) */
+  const jumpToEdge = (edge: 'top' | 'bottom') => {
+    if (preview) {
+      const el = previewRef.current
+      el?.scrollTo({ top: edge === 'top' ? 0 : el.scrollHeight, behavior: 'smooth' })
+      return
+    }
+    const ta = taRef.current
+    if (!ta) return
+    const pos = edge === 'top' ? 0 : ta.value.length
+    ta.setSelectionRange(pos, pos)
+    ta.scrollTop = edge === 'top' ? 0 : ta.scrollHeight
+    syncBackdrop()
+  }
+
   const backdrop = useMemo(() => {
     if (!findOpen || !matches.length) return null
     const t = text.current
@@ -411,9 +429,13 @@ export function EditorScreen({ chapterId, jumpTo, findQuery }: { chapterId: stri
       },
       { label: '이전 버전', icon: 'History', onSelect: () => setVersionsOpen(true) },
       'divider',
+      { label: '맨 위로', icon: 'VerticalAlignTop', onSelect: () => jumpToEdge('top') },
+      { label: '맨 아래로', icon: 'VerticalAlignBottom', onSelect: () => jumpToEdge('bottom') },
+      'divider',
       { label: '챕터 이름 변경', icon: 'Title', onSelect: () => void rename() },
       { label: '글자 수 정보', icon: 'BarChart', onSelect: showStats },
       { label: '지금 저장', icon: 'Check', onSelect: () => void save() },
+      { label: '도구 막대 설정', icon: 'Settings', onSelect: () => setToolbarSettingsOpen(true) },
     ])
 
   const pickImage = async (file: File | undefined) => {
@@ -460,19 +482,26 @@ export function EditorScreen({ chapterId, jumpTo, findQuery }: { chapterId: stri
     lineHeight: settings.editorLineSpacing,
   }
 
-  const formatActions: { icon: IconName; label: string; run: () => void }[] = [
-    { icon: 'Title', label: '제목', run: () => runOp(cycleHeading) },
-    { icon: 'FormatBold', label: '굵게', run: () => runOp((s) => wrap(s, '**', '**', '굵은 글씨')) },
-    { icon: 'FormatItalic', label: '기울임', run: () => runOp((s) => wrap(s, '*', '*', '기울임')) },
-    { icon: 'FormatStrikethrough', label: '취소선', run: () => runOp((s) => wrap(s, '~~', '~~', '취소선')) },
-    { icon: 'FormatQuote', label: '인용', run: () => runOp((s) => toggleLinePrefix(s, 'QUOTE')) },
-    { icon: 'FormatListBulleted', label: '목록', run: () => runOp((s) => toggleLinePrefix(s, 'BULLET')) },
-    { icon: 'FormatListNumbered', label: '번호 목록', run: () => runOp((s) => toggleLinePrefix(s, 'NUMBERED')) },
-    { icon: 'Code', label: '코드', run: () => runOp(insertCode) },
-    { icon: 'Link', label: '링크', run: () => runOp(insertLink) },
-    { icon: 'Image', label: '이미지', run: () => fileRef.current?.click() },
-    { icon: 'HorizontalRule', label: '구분선', run: () => runOp((s) => insertBlock(s, '---')) },
-  ]
+  const formatRuns: Record<string, () => void> = {
+    heading: () => runOp(cycleHeading),
+    bold: () => runOp((s) => wrap(s, '**', '**', '굵은 글씨')),
+    italic: () => runOp((s) => wrap(s, '*', '*', '기울임')),
+    strike: () => runOp((s) => wrap(s, '~~', '~~', '취소선')),
+    quote: () => runOp((s) => toggleLinePrefix(s, 'QUOTE')),
+    bullet: () => runOp((s) => toggleLinePrefix(s, 'BULLET')),
+    numbered: () => runOp((s) => toggleLinePrefix(s, 'NUMBERED')),
+    code: () => runOp(insertCode),
+    link: () => runOp(insertLink),
+    image: () => fileRef.current?.click(),
+    rule: () => runOp((s) => insertBlock(s, '---')),
+  }
+  // 설정에서 숨긴 버튼은 빼고 보여 준다
+  const hidden = new Set(settings.editorToolbarHidden)
+  const formatTools = FORMAT_TOOLS.filter((t) => !hidden.has(t.id))
+  const symbolTools = SYMBOL_TOOLS.filter((t) => !hidden.has(t.id))
+  const moveTools = MOVE_TOOLS.filter((t) => !hidden.has(t.id))
+  const showSymbols = symbolTools.length > 0 && (symbols || formatTools.length === 0)
+  const hasToolbar = formatTools.length > 0 || symbolTools.length > 0 || moveTools.length > 0
 
   // 도구 막대를 눌러도 글 입력 칸의 포커스(키보드)가 유지되도록
   const keepFocus = (e: React.PointerEvent | React.MouseEvent) => e.preventDefault()
@@ -538,7 +567,7 @@ export function EditorScreen({ chapterId, jumpTo, findQuery }: { chapterId: stri
           aria-label="본문"
         />
         {preview && (
-          <div className="scroll" style={{ position: 'absolute', inset: 0 }}>
+          <div ref={previewRef} className="scroll" style={{ position: 'absolute', inset: 0 }}>
             <div className="content-width" style={{ padding: '16px 20px 48px', ...editorStyle }}>
               {previewText.trim() ? <MarkdownView markdown={previewText} /> : <div className="muted">아직 내용이 없어요.</div>}
             </div>
@@ -546,24 +575,35 @@ export function EditorScreen({ chapterId, jumpTo, findQuery }: { chapterId: stri
         )}
       </div>
       <div className="editor-bottom">
-        {!preview && (
+        {!preview && hasToolbar && (
           <div className="toolbar" onPointerDown={keepFocus} onMouseDown={keepFocus}>
-            <button type="button" className="toolbar-mode" onClick={() => setSymbols(!symbols)}>
-              {symbols ? '기호' : '서식'}
-            </button>
+            {formatTools.length > 0 && symbolTools.length > 0 && (
+              <button type="button" className="toolbar-mode" onClick={() => setSymbols(!symbols)}>
+                {symbols ? '기호' : '서식'}
+              </button>
+            )}
             <div className="toolbar-items">
-              {symbols
-                ? SYMBOLS.map((s) => (
-                    <button key={s.label} type="button" onClick={() => runOp((st) => (s.close ? wrap(st, s.open, s.close, '') : insert(st, s.open)))}>
+              {showSymbols
+                ? symbolTools.map((s) => (
+                    <button key={s.id} type="button" onClick={() => runOp((st) => (s.close ? wrap(st, s.open, s.close, '') : insert(st, s.open)))}>
                       {s.label}
                     </button>
                   ))
-                : formatActions.map((a) => (
-                    <button key={a.label} type="button" aria-label={a.label} title={a.label} onClick={a.run}>
-                      <Icon name={a.icon} size={22} />
+                : formatTools.map((t) => (
+                    <button key={t.id} type="button" aria-label={t.label} title={t.label} onClick={formatRuns[t.id]}>
+                      <Icon name={t.icon!} size={22} />
                     </button>
                   ))}
             </div>
+            {moveTools.length > 0 && (
+              <div className="toolbar-fixed">
+                {moveTools.map((t) => (
+                  <button key={t.id} type="button" aria-label={t.label} title={t.label} onClick={() => jumpToEdge(t.id === 'top' ? 'top' : 'bottom')}>
+                    <Icon name={t.icon!} size={22} />
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
         )}
         <button type="button" className="status-line" style={{ width: '100%' }} onClick={showStats}>
@@ -584,6 +624,7 @@ export function EditorScreen({ chapterId, jumpTo, findQuery }: { chapterId: stri
           e.target.value = ''
         }}
       />
+      {toolbarSettingsOpen && <ToolbarSettingsSheet onClose={() => setToolbarSettingsOpen(false)} />}
       {versionsOpen && <VersionsSheet chapterId={chapterId} onClose={() => setVersionsOpen(false)} onRestore={restoreVersion} />}
     </div>
   )

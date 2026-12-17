@@ -1039,6 +1039,59 @@ button.row:active {
   background: var(--container-high);
 }
 
+/* 서식/기호 전환 버튼이 없을 때 (가로 화면의 노치 피하기) */
+.toolbar > .toolbar-items:first-child {
+  padding-left: var(--safe-left);
+}
+
+/* 맨 위로·맨 아래로: 옆으로 밀리지 않게 오른쪽 끝에 붙인다 */
+.toolbar-fixed {
+  flex: none;
+  display: flex;
+  height: 100%;
+  padding-right: var(--safe-right);
+  border-left: 1px solid var(--outline-variant);
+}
+
+.toolbar-fixed button {
+  width: 42px;
+  height: 46px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--variant);
+}
+
+.toolbar-fixed button:active {
+  background: var(--container-high);
+}
+
+/* 도구 막대 설정 시트 */
+.tool-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tool-chip {
+  min-height: 38px;
+  padding: 6px 12px;
+  font-size: 14px;
+  color: var(--variant);
+  border: 1px solid var(--outline-variant);
+  background: transparent;
+}
+
+.tool-chip.selected {
+  border-color: transparent;
+}
+
+.tool-chip-symbol {
+  min-width: 22px;
+  text-align: center;
+  font-size: 17px;
+}
+
 .status-line {
   display: flex;
   justify-content: space-between;

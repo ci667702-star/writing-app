@@ -56,3 +56,45 @@ describe('helpers', () => {
     expect(cleanSnippet('## 제목\n**굵게** *기울임* ![a](images/b.png) [링크](http://x)')).toBe('제목 굵게 기울임 링크')
   })
 })
+
+describe('주소 자동 링크', () => {
+  const links = (md: string) => {
+    const b = parseMarkdown(md)[0]
+    if (!b || (b.type !== 'paragraph' && b.type !== 'heading')) throw new Error('paragraph expected')
+    return b.text.spans.filter((s) => s.style === 'LINK').map((s) => ({ text: b.text.text.slice(s.start, s.end), url: s.url }))
+  }
+
+  it('그냥 적은 주소를 링크로 만든다', () => {
+    expect(links('자료: https://example.com/a?b=1#c 참고')).toEqual([{ text: 'https://example.com/a?b=1#c', url: 'https://example.com/a?b=1#c' }])
+    expect(links('www.naver.com 에서')).toEqual([{ text: 'www.naver.com', url: 'https://www.naver.com' }])
+  })
+
+  it('도메인 바로 뒤 한글과 끝 문장 부호는 빼고, 경로의 한글은 남긴다', () => {
+    expect(links('https://a.com에서 봤다')).toEqual([{ text: 'https://a.com', url: 'https://a.com' }])
+    expect(links('여기(https://a.com/x). 끝')).toEqual([{ text: 'https://a.com/x', url: 'https://a.com/x' }])
+    expect(links('https://ko.wikipedia.org/wiki/고양이_(동물), 그리고')).toEqual([
+      { text: 'https://ko.wikipedia.org/wiki/고양이_(동물)', url: 'https://ko.wikipedia.org/wiki/고양이_(동물)' },
+    ])
+    expect(links('「https://a.com」')).toEqual([{ text: 'https://a.com', url: 'https://a.com' }])
+  })
+
+  it('이미 링크이거나 코드 안의 주소, 주소가 아닌 글은 건드리지 않는다', () => {
+    expect(links('[여기](https://a.com) 와 <https://b.com>')).toEqual([
+      { text: '여기', url: 'https://a.com' },
+      { text: 'https://b.com', url: 'https://b.com' },
+    ])
+    expect(links('`https://a.com` 코드')).toEqual([])
+    expect(links('www.x 와 me@www.a.com, README.md, https://')).toEqual([])
+  })
+
+  it('굵게 안의 주소와 이미지 앞뒤 문단도 링크가 된다', () => {
+    expect(links('**https://a.com**')).toEqual([{ text: 'https://a.com', url: 'https://a.com' }])
+    const blocks = parseMarkdown('앞 https://a.com ![그림](images/x.png) 뒤 www.b.org')
+    const urls = blocks.flatMap((b) => (b.type === 'paragraph' ? b.text.spans.map((s) => s.url) : []))
+    expect(urls).toEqual(['https://a.com', 'https://www.b.org'])
+  })
+
+  it('글자 수는 그대로다', () => {
+    expect(countText('https://a.com 참고').characters).toBe('https://a.com 참고'.length)
+  })
+})

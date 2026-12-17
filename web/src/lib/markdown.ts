@@ -61,6 +61,61 @@ function altText(token: Token): string {
   return (token.children ?? []).map((c) => c.content).join('')
 }
 
+// ---------------------------------------------------------------- 주소 자동 링크
+
+/**
+ * 본문에 그냥 적은 주소(https://…, www.…)도 누를 수 있게 한다. 안드로이드 앱의 AutoLink 와 같은 규칙.
+ * - 도메인에는 영문·숫자만 받는다: "https://a.com에서" 는 a.com 까지만 링크.
+ * - 경로(/ 뒤)에는 한글도 받는다: https://namu.wiki/w/고양이
+ * - 끝에 붙은 문장 부호(. , ) 」 등)는 뺀다. 괄호는 짝이 맞으면 남긴다.
+ */
+const AUTO_LINK =
+  /(?:https?:\/\/|www\.)[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*(?::[0-9]{1,5})?(?:[/?#][^\t\n\u000B\f\r <>"\u00A0\u1680\u2000-\u200B\u2028\u2029\u202F\u205F\u3000\uFEFF]*)?/gi
+const TRAILING_PUNCT = '.,;:!?\'"’”」』…·'
+const CLOSERS: Record<string, string> = { ')': '(', ']': '[', '}': '{' }
+
+function count(s: string, ch: string): number {
+  let n = 0
+  for (const c of s) if (c === ch) n++
+  return n
+}
+
+function trimUrl(s: string): string {
+  let end = s.length
+  while (end > 0) {
+    const c = s[end - 1]
+    const opener = CLOSERS[c]
+    if (opener) {
+      const head = s.slice(0, end)
+      if (count(head, opener) >= count(head, c)) break
+      end--
+    } else if (TRAILING_PUNCT.includes(c)) end--
+    else break
+  }
+  return s.slice(0, end)
+}
+
+/** 링크·코드 밖에 있는 주소에 LINK 구간을 더한다 */
+export function linkify(inline: MdInline): MdInline {
+  const { text } = inline
+  if (!/https?:\/\/|www\./i.test(text)) return inline
+  const blocked = inline.spans.filter((s) => s.style === 'LINK' || s.style === 'CODE')
+  const added: MdSpan[] = []
+  for (const m of text.matchAll(AUTO_LINK)) {
+    const start = m.index ?? 0
+    const prev = start > 0 ? text[start - 1] : ''
+    if (/[A-Za-z0-9@._/-]/.test(prev)) continue
+    const raw = trimUrl(m[0])
+    const www = /^www\./i.test(raw)
+    if (www && !/^www\.[A-Za-z0-9-]+\.[A-Za-z0-9]/i.test(raw)) continue
+    if (!www && !/^https?:\/\/[A-Za-z0-9]/i.test(raw)) continue
+    const end = start + raw.length
+    if (blocked.some((s) => s.start < end && s.end > start)) continue
+    added.push({ start, end, style: 'LINK', url: www ? `https://${raw}` : raw })
+  }
+  return added.length ? { text, spans: [...inline.spans, ...added] } : inline
+}
+
 /** 인라인 토큰을 글자 + 스타일 구간으로 바꾼다. 서식 밖의 이미지는 [onImage] 로 따로 꺼낸다. */
 function buildInline(children: Token[], onImage?: (image: Token, before: MdInline) => void): MdInline {
   let text = ''
@@ -101,7 +156,7 @@ function buildInline(children: Token[], onImage?: (image: Token, before: MdInlin
       case 'link_close': close('LINK'); break
       case 'image':
         if (onImage && stack.length === 0) {
-          onImage(t, { text, spans })
+          onImage(t, linkify({ text, spans }))
           text = ''
           spans = []
         } else {
@@ -115,7 +170,7 @@ function buildInline(children: Token[], onImage?: (image: Token, before: MdInlin
         text += t.content ?? ''
     }
   }
-  return { text, spans }
+  return linkify({ text, spans })
 }
 
 function convert(tokens: Token[], from: number, to: number): MdBlock[] {

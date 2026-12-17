@@ -54,6 +54,8 @@ export const ICONS = {
   IosShare: { mirror: false, paths: ["M16,5l-1.42,1.42 -1.59,-1.59V16h-1.98V4.83L9.42,6.42 8,5l4,-4 4,4zM20,10v11c0,1.1 -0.9,2 -2,2H6c-1.11,0 -2,-0.9 -2,-2V10c0,-1.11 0.89,-2 2,-2h3v2H6v11h12V10h-3V8h3c1.1,0 2,0.89 2,2z"] },
   Download: { mirror: false, paths: ["M19,9h-4V3H9v6H5l7,7 7,-7zM5,18v2h14v-2H5z"] },
   OpenInNew: { mirror: false, paths: ["M19,19H5V5h7V3H5c-1.11,0 -2,0.9 -2,2v14c0,1.1 0.89,2 2,2h14c1.1,0 2,-0.9 2,-2v-7h-2v7zM14,3v2h3.59l-9.83,9.83 1.41,1.41L19,6.41V10h2V3h-7z"] },
+  VerticalAlignTop: { mirror: false, paths: ["M8,11h3v10h2V11h3l-4,-4l-4,4ZM4,3v2h16V3H4Z"] },
+  VerticalAlignBottom: { mirror: false, paths: ["M16,13h-3V3h-2v10H8l4,4l4,-4ZM4,19v2h16v-2H4Z"] },
 } as const
 
 export type IconName = keyof typeof ICONS

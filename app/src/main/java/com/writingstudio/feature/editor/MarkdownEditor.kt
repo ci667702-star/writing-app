@@ -373,6 +373,20 @@ class MarkdownEditorController(val history: EditHistory) {
         }
     }
 
+    /** 맨 위로: 커서를 글 처음으로 옮기고 화면도 맨 위로 */
+    fun jumpToStart() = jumpTo(top = true)
+
+    /** 맨 아래로: 커서를 글 끝으로 옮기고 화면도 맨 아래로 (이어 쓰기 편하도록) */
+    fun jumpToEnd() = jumpTo(top = false)
+
+    private fun jumpTo(top: Boolean) {
+        val et = editText ?: return
+        val length = et.text?.length ?: 0
+        et.setSelection(if (top) 0 else length)
+        val scroll = et.parent as? NestedScrollView ?: return
+        scroll.post { scroll.smoothScrollTo(0, if (top) 0 else et.height) }
+    }
+
     fun clearHighlight() {
         val span = findSpan ?: return
         editText?.text?.removeSpan(span)

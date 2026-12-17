@@ -100,3 +100,52 @@ class ImageReferencesTest {
         assertFalse(ImageReferences.isSafeRelativePath("images/sub/a.jpg"))
     }
 }
+
+/** 웹앱 test/markdown.test.ts 의 '주소 자동 링크' 와 같은 경우를 확인한다 */
+class AutoLinkTest {
+
+    private fun links(md: String): List<Pair<String, String?>> {
+        val inline = when (val b = MarkdownParser.parse(md).first()) {
+            is MdBlock.Paragraph -> b.text
+            is MdBlock.Heading -> b.text
+            else -> error("paragraph expected")
+        }
+        return inline.spans.filter { it.style == InlineStyle.LINK }.map { inline.text.substring(it.start, it.end) to it.url }
+    }
+
+    @Test
+    fun `plain addresses become links`() {
+        assertEquals(listOf("https://example.com/a?b=1#c" to "https://example.com/a?b=1#c"), links("자료: https://example.com/a?b=1#c 참고"))
+        assertEquals(listOf("www.naver.com" to "https://www.naver.com"), links("www.naver.com 에서"))
+    }
+
+    @Test
+    fun `korean after the domain and trailing punctuation are left out`() {
+        assertEquals(listOf("https://a.com" to "https://a.com"), links("https://a.com에서 봤다"))
+        assertEquals(listOf("https://a.com/x" to "https://a.com/x"), links("여기(https://a.com/x). 끝"))
+        val wiki = "https://ko.wikipedia.org/wiki/고양이_(동물)"
+        assertEquals(listOf(wiki to wiki), links("$wiki, 그리고"))
+        assertEquals(listOf("https://a.com" to "https://a.com"), links("「https://a.com」"))
+    }
+
+    @Test
+    fun `existing links, code and non addresses are untouched`() {
+        assertEquals(listOf("여기" to "https://a.com", "https://b.com" to "https://b.com"), links("[여기](https://a.com) 와 <https://b.com>"))
+        assertEquals(emptyList<Pair<String, String?>>(), links("`https://a.com` 코드"))
+        assertEquals(emptyList<Pair<String, String?>>(), links("www.x 와 me@www.a.com, README.md, https://"))
+    }
+
+    @Test
+    fun `links inside bold and around images`() {
+        assertEquals(listOf("https://a.com" to "https://a.com"), links("**https://a.com**"))
+        val urls = MarkdownParser.parse("앞 https://a.com ![그림](images/x.png) 뒤 www.b.org")
+            .filterIsInstance<MdBlock.Paragraph>()
+            .flatMap { p -> p.text.spans.map { it.url } }
+        assertEquals(listOf("https://a.com", "https://www.b.org"), urls)
+    }
+
+    @Test
+    fun `character count is unchanged`() {
+        assertEquals("https://a.com 참고".length, TextCounter.count("https://a.com 참고").characters)
+    }
+}

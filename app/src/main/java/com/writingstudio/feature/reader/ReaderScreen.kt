@@ -38,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -60,6 +61,7 @@ import com.writingstudio.core.design.toFontFamily
 import com.writingstudio.core.markdown.MarkdownStyle
 import com.writingstudio.core.markdown.markdownItems
 import com.writingstudio.domain.model.AppSettings
+import kotlinx.coroutines.launch
 
 @Composable
 fun ReaderScreen(
@@ -78,6 +80,7 @@ fun ReaderScreen(
     val palette = readerPalette(settings.readerTheme, LocalDarkTheme.current)
     var barsVisible by rememberSaveable { mutableStateOf(true) }
     var showSettings by rememberSaveable { mutableStateOf(false) }
+    val scope = rememberCoroutineScope()
 
     LaunchedEffect(state.missing) { if (state.missing) onBack() }
     SystemBarAppearance(dark = palette.isDark)
@@ -181,6 +184,13 @@ fun ReaderScreen(
                             Icon(AppIcons.KeyboardArrowLeft, contentDescription = null, tint = palette.text)
                             Text("이전", color = if (state.previousId != null) palette.text else palette.secondary)
                         }
+                        IconButton(onClick = { scope.launch { listState.animateScrollToItem(0) } }, enabled = listState.canScrollBackward) {
+                            Icon(
+                                AppIcons.VerticalAlignTop,
+                                contentDescription = "맨 위로",
+                                tint = if (listState.canScrollBackward) palette.text else palette.secondary,
+                            )
+                        }
                         Text(
                             if (state.count > 0) "${state.index + 1} / ${state.count}" else "",
                             color = palette.secondary,
@@ -188,6 +198,20 @@ fun ReaderScreen(
                             fontSize = 13.sp,
                             modifier = Modifier.weight(1f),
                         )
+                        IconButton(
+                            onClick = {
+                                scope.launch {
+                                    listState.animateScrollToItem((listState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+                                }
+                            },
+                            enabled = listState.canScrollForward,
+                        ) {
+                            Icon(
+                                AppIcons.VerticalAlignBottom,
+                                contentDescription = "맨 아래로",
+                                tint = if (listState.canScrollForward) palette.text else palette.secondary,
+                            )
+                        }
                         TextButton(onClick = { state.nextId?.let(vm::goTo) }, enabled = state.nextId != null) {
                             Text("다음", color = if (state.nextId != null) palette.text else palette.secondary)
                             Icon(AppIcons.KeyboardArrowRight, contentDescription = null, tint = palette.text)

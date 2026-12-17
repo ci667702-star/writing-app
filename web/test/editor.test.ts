@@ -78,3 +78,18 @@ describe('사진 방향(EXIF)', () => {
     for (let n = 0; n < j.length; n++) expect(() => jpegOrientation(j.subarray(0, n))).not.toThrow()
   })
 })
+
+describe('도구 막대 설정', () => {
+  it('숨긴 버튼 목록을 읽고 이상한 값은 버린다', async () => {
+    const { decodeSettings } = await import('../src/lib/settings')
+    expect(decodeSettings({}).editorToolbarHidden).toEqual([])
+    expect(decodeSettings({ editorToolbarHidden: ['bold', 'bold', 3, '', 'sym:…', 'future-tool'] }).editorToolbarHidden).toEqual(['bold', 'sym:…', 'future-tool'])
+    expect(decodeSettings({ editorToolbarHidden: 'bold' }).editorToolbarHidden).toEqual([])
+  })
+
+  it('버튼 id 가 겹치지 않는다', async () => {
+    const { FORMAT_TOOLS, SYMBOL_TOOLS, MOVE_TOOLS } = await import('../src/lib/toolbar')
+    const ids = [...FORMAT_TOOLS, ...SYMBOL_TOOLS, ...MOVE_TOOLS].map((t) => t.id)
+    expect(new Set(ids).size).toBe(ids.length)
+  })
+})

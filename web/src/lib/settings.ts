@@ -1,3 +1,5 @@
+import { decodeHiddenTools } from './toolbar'
+
 /** 앱 설정. 안드로이드 앱의 AppSettings JSON 과 같은 모양이라 백업으로 주고받을 수 있다. */
 
 export type ThemeMode = 'SYSTEM' | 'LIGHT' | 'DARK'
@@ -44,6 +46,8 @@ export interface AppSettings {
   editorLineSpacing: number
   autosaveEnabled: boolean
   autosaveDelaySeconds: number
+  /** 에디터 도구 막대에서 숨긴 버튼 id (lib/toolbar.ts) */
+  editorToolbarHidden: string[]
   readerFont: FontChoice
   readerFontSize: number
   readerLineSpacing: number
@@ -79,6 +83,7 @@ export const DEFAULT_SETTINGS: AppSettings = {
   editorLineSpacing: 1.6,
   autosaveEnabled: true,
   autosaveDelaySeconds: 2,
+  editorToolbarHidden: [],
   readerFont: 'SERIF',
   readerFontSize: 18,
   readerLineSpacing: 1.8,
@@ -123,6 +128,7 @@ export function decodeSettings(raw: unknown): AppSettings {
     editorLineSpacing: num(s.editorLineSpacing, d.editorLineSpacing, 1, 3),
     autosaveEnabled: bool(s.autosaveEnabled, d.autosaveEnabled),
     autosaveDelaySeconds: num(s.autosaveDelaySeconds, d.autosaveDelaySeconds, 1, 60),
+    editorToolbarHidden: decodeHiddenTools(s.editorToolbarHidden),
     readerFont: pick(s.readerFont, fonts, d.readerFont),
     readerFontSize: num(s.readerFontSize, d.readerFontSize, READER_FONT_RANGE[0], READER_FONT_RANGE[1]),
     readerLineSpacing: num(s.readerLineSpacing, d.readerLineSpacing, 1, 3),

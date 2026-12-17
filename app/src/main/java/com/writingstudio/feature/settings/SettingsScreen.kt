@@ -56,6 +56,8 @@ import com.writingstudio.domain.model.AppSettings
 import com.writingstudio.domain.model.FontChoice
 import com.writingstudio.domain.model.ReaderTheme
 import com.writingstudio.domain.model.ThemeMode
+import com.writingstudio.feature.editor.EditorToolbarSettingsSheet
+import com.writingstudio.feature.editor.ToolbarTools
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
@@ -112,6 +114,7 @@ fun SettingsScreen(
     var authorDialog by rememberSaveable { mutableStateOf(false) }
     var resetStep by rememberSaveable { mutableStateOf(0) }
     var licenses by rememberSaveable { mutableStateOf(false) }
+    var toolbarSheet by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(
         modifier = modifier,
@@ -177,6 +180,16 @@ fun SettingsScreen(
                         )
                     }
                 }
+            }
+
+            item {
+                val total = ToolbarTools.allIds.size
+                val shown = total - ToolbarTools.allIds.count { it in settings.editorToolbarHidden }
+                NavRow(
+                    title = "편집 도구 막대",
+                    subtitle = "키보드 위에 보일 버튼 고르기 · " + if (shown == total) "모두 보임" else "${total}개 중 ${shown}개 보임",
+                    onClick = { toolbarSheet = true },
+                )
             }
 
             item { SectionHeader("읽기 모드") }
@@ -304,6 +317,13 @@ fun SettingsScreen(
         )
     }
     if (licenses) LicensesDialog(onDismiss = { licenses = false })
+    if (toolbarSheet && settings != null) {
+        EditorToolbarSettingsSheet(
+            hidden = settings.editorToolbarHidden.toSet(),
+            onChange = { ids -> vm.update { it.copy(editorToolbarHidden = ids.toList()) } },
+            onDismiss = { toolbarSheet = false },
+        )
+    }
 }
 
 @Composable

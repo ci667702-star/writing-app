@@ -17,12 +17,17 @@ import { setSettings, useSettings } from '../state'
 import { OptionRow, ScrollArea, SectionHeader, Segmented, Stepper, Switch, TopBar } from '../ui/controls'
 import { Icon } from '../ui/Icon'
 import { alert, confirm, prompt, showSnackbar, withBusy } from '../ui/overlay'
+import { ToolbarSettingsSheet } from '../ui/ToolbarSettingsSheet'
+import { FORMAT_TOOLS, MOVE_TOOLS, SYMBOL_TOOLS } from '../lib/toolbar'
 
 const options = <T extends string>(labels: Record<T, string>) => (Object.keys(labels) as T[]).map((value) => ({ value, label: labels[value] }))
 
 export function SettingsTab() {
   const s = useSettings()
   const storage = useStorageInfo()
+  const [toolbarOpen, setToolbarOpen] = useState(false)
+  const toolCount = [...FORMAT_TOOLS, ...SYMBOL_TOOLS, ...MOVE_TOOLS].length
+  const shownTools = toolCount - [...FORMAT_TOOLS, ...SYMBOL_TOOLS, ...MOVE_TOOLS].filter((t) => s.editorToolbarHidden.includes(t.id)).length
 
   const editAuthor = async () => {
     const name = await prompt({ title: '작가명', label: 'PDF 속표지에 들어갑니다', value: s.defaultAuthor, confirmText: '저장', allowEmpty: true, maxLength: 60 })
@@ -103,6 +108,13 @@ export function SettingsTab() {
               </OptionRow>
             )}
           </div>
+          <button type="button" className="row" onClick={() => setToolbarOpen(true)}>
+            <div className="row-main">
+              <div className="row-title">편집 도구 막대</div>
+              <div className="row-sub">키보드 위에 보일 버튼 고르기 · {shownTools === toolCount ? '모두 보임' : `${toolCount}개 중 ${shownTools}개 보임`}</div>
+            </div>
+            <Icon name="KeyboardArrowRight" size={22} className="faint" />
+          </button>
 
           <SectionHeader>읽기 모드</SectionHeader>
           <div className="pad stack" style={{ paddingTop: 4 }}>
@@ -181,6 +193,7 @@ export function SettingsTab() {
           </div>
         </div>
       </ScrollArea>
+      {toolbarOpen && <ToolbarSettingsSheet onClose={() => setToolbarOpen(false)} />}
     </>
   )
 }

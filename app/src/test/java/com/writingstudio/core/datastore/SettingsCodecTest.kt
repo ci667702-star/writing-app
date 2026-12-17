@@ -18,6 +18,7 @@ class SettingsCodecTest {
             autosaveEnabled = false,
             defaultAuthor = "작가",
             lastBackupAt = 123L,
+            editorToolbarHidden = listOf("strike", "sym:…", "top"),
             pdfOptions = AppSettings().pdfOptions.copy(pageSize = PdfPageSize.B6, fontSizePt = 11f),
         )
         assertEquals(settings, SettingsRepositoryImpl.decode(SettingsRepositoryImpl.encode(settings)))

@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
@@ -106,6 +107,9 @@ fun EditorScreen(
     var menuOpen by remember { mutableStateOf(false) }
     var showRename by rememberSaveable { mutableStateOf(false) }
     var showStats by rememberSaveable { mutableStateOf(false) }
+    var showToolbarSettings by rememberSaveable { mutableStateOf(false) }
+    // 보기 모드에서도 맨 위로·맨 아래로를 쓸 수 있도록 여기서 들고 있는다
+    val previewListState = rememberLazyListState()
     var findOpen by rememberSaveable { mutableStateOf(initialQuery != null) }
     var query by rememberSaveable { mutableStateOf(initialQuery.orEmpty()) }
     var matches by remember { mutableStateOf(emptyList<Int>()) }
@@ -180,6 +184,20 @@ fun EditorScreen(
         onBack()
     }
 
+    /** 맨 위로·맨 아래로: 작성 모드에서는 커서도 함께 옮긴다 */
+    fun jump(top: Boolean) {
+        if (state.isPreview) {
+            scope.launch {
+                val last = (previewListState.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                previewListState.animateScrollToItem(if (top) 0 else last)
+            }
+        } else if (top) {
+            controller.jumpToStart()
+        } else {
+            controller.jumpToEnd()
+        }
+    }
+
     BackHandler {
         if (findOpen) closeFind() else leave()
     }
@@ -237,10 +255,21 @@ fun EditorScreen(
                                     }
                                 },
                             )
+                            HorizontalDivider()
+                            DropdownMenuItem(
+                                text = { Text("맨 위로") },
+                                onClick = { menuOpen = false; jump(top = true) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("맨 아래로") },
+                                onClick = { menuOpen = false; jump(top = false) },
+                            )
+                            HorizontalDivider()
                             DropdownMenuItem(text = { Text("챕터 이름 변경") }, onClick = { menuOpen = false; showRename = true })
                             DropdownMenuItem(text = { Text("글자 수 정보") }, onClick = { menuOpen = false; showStats = true })
                             HorizontalDivider()
                             DropdownMenuItem(text = { Text("지금 저장") }, onClick = { menuOpen = false; vm.save() })
+                            DropdownMenuItem(text = { Text("도구 막대 설정") }, onClick = { menuOpen = false; showToolbarSettings = true })
                         }
                     }
                 },
@@ -281,7 +310,7 @@ fun EditorScreen(
                         modifier = Modifier.fillMaxSize(),
                     )
                     state.previewBlocks?.let { blocks ->
-                        EditorPreview(blocks = blocks, settings = settings)
+                        EditorPreview(blocks = blocks, settings = settings, listState = previewListState)
                     }
                 }
                 SnackbarHost(snackbar, Modifier.align(Alignment.BottomCenter))
@@ -296,6 +325,7 @@ fun EditorScreen(
             if (!state.isPreview) {
                 EditorToolbar(
                     controller = controller,
+                    hidden = settings.editorToolbarHidden.toSet(),
                     onPickImage = { pickImage.launch(PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)) },
                 )
             } else {
@@ -319,6 +349,13 @@ fun EditorScreen(
     }
     if (showStats) {
         StatsDialog(stats = state.stats, onDismiss = { showStats = false })
+    }
+    if (showToolbarSettings) {
+        EditorToolbarSettingsSheet(
+            hidden = settings.editorToolbarHidden.toSet(),
+            onChange = { vm.setToolbarHidden(it) },
+            onDismiss = { showToolbarSettings = false },
+        )
     }
 }
 
@@ -432,7 +469,7 @@ private fun FindBar(
 }
 
 @Composable
-private fun EditorPreview(blocks: List<MdBlock>, settings: AppSettings) {
+private fun EditorPreview(blocks: List<MdBlock>, settings: AppSettings, listState: LazyListState) {
     val colors = MaterialTheme.colorScheme
     val style = MarkdownStyle(
         fontFamily = settings.editorFont.toFontFamily(),
@@ -444,7 +481,6 @@ private fun EditorPreview(blocks: List<MdBlock>, settings: AppSettings) {
         codeBackground = colors.surfaceContainerHighest,
         ruleColor = colors.outline,
     )
-    val listState = rememberLazyListState()
     LazyColumn(
         state = listState,
         modifier = Modifier.fillMaxSize().background(colors.surface),

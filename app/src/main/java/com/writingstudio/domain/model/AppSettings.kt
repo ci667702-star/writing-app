@@ -34,6 +34,8 @@ data class AppSettings(
     val editorLineSpacing: Float = 1.6f,
     val autosaveEnabled: Boolean = true,
     val autosaveDelaySeconds: Int = 2,
+    /** 에디터 도구 막대에서 숨긴 버튼 id (feature/editor/ToolbarTools.kt, 웹앱 lib/toolbar.ts 와 같다) */
+    val editorToolbarHidden: List<String> = emptyList(),
     // 읽기
     val readerFont: FontChoice = FontChoice.SERIF,
     val readerFontSize: Int = 18,
