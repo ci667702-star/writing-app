@@ -17,7 +17,7 @@ import com.writingstudio.domain.model.ThemeMode
 
 // 무채색 위주 + 한 가지 포인트 색(파랑). 글에 집중할 수 있도록 색을 아낀다.
 private val LightColors = lightColorScheme(
-    primary = Color(0xFF2E9BD6),
+    primary = Color(0xFF15709F),
     onPrimary = Color.White,
     primaryContainer = Color(0xFFD9EEFA),
     onPrimaryContainer = Color(0xFF0B3A52),
@@ -32,9 +32,10 @@ private val LightColors = lightColorScheme(
     surface = Color(0xFFF7F7F7),
     onSurface = Color(0xFF1E1E1E),
     surfaceVariant = Color(0xFFE9E9E9),
-    onSurfaceVariant = Color(0xFF6A6A6A),
+    onSurfaceVariant = Color(0xFF636363),
     surfaceTint = Color(0xFFF7F7F7),
-    outline = Color(0xFFBDBDBD),
+    // 테두리·보조 아이콘 전용. 글자에는 onSurfaceVariant 를 쓴다
+    outline = Color(0xFF8A8A8A),
     outlineVariant = Color(0xFFE0E0E0),
     surfaceBright = Color(0xFFFFFFFF),
     surfaceDim = Color(0xFFDDDDDD),
@@ -63,7 +64,7 @@ private val DarkColors = darkColorScheme(
     surfaceVariant = Color(0xFF2A2A2A),
     onSurfaceVariant = Color(0xFFA3A3A3),
     surfaceTint = Color(0xFF121212),
-    outline = Color(0xFF555555),
+    outline = Color(0xFF707070),
     outlineVariant = Color(0xFF303030),
     surfaceBright = Color(0xFF363636),
     surfaceDim = Color(0xFF121212),
@@ -106,6 +107,13 @@ fun FontChoice.toTypeface(): Typeface = when (this) {
     FontChoice.MONO -> Typeface.MONOSPACE
 }
 
+/** 표지 이미지가 없을 때 쓰는 종이 표지 색 */
+@Immutable
+data class PaperCover(val background: Color, val spine: Color)
+
+fun paperCover(dark: Boolean): PaperCover =
+    if (dark) PaperCover(Color(0xFF26241F), Color(0xFF36332C)) else PaperCover(Color(0xFFFBF8F1), Color(0xFFE6DFD0))
+
 /** 읽기 모드 전용 색. 에디터와 확실히 구분되도록 종이 느낌의 배경을 쓴다. */
 @Immutable
 data class ReaderPalette(
@@ -128,8 +136,8 @@ fun readerPalette(theme: ReaderTheme, appDark: Boolean): ReaderPalette = when (t
 private val PaperReader = ReaderPalette(
     background = Color(0xFFFBF9F4),
     text = Color(0xFF2B2A28),
-    secondary = Color(0xFF8A857C),
-    accent = Color(0xFF2E7FB0),
+    secondary = Color(0xFF6F6A61),
+    accent = Color(0xFF1F709F),
     codeBackground = Color(0xFFEFEBE3),
     rule = Color(0xFFD8D2C6),
     isDark = false,
@@ -138,8 +146,8 @@ private val PaperReader = ReaderPalette(
 private val SepiaReader = ReaderPalette(
     background = Color(0xFFF3E9D2),
     text = Color(0xFF4A3B2A),
-    secondary = Color(0xFF8C7457),
-    accent = Color(0xFF8A5A2B),
+    secondary = Color(0xFF725C40),
+    accent = Color(0xFF83542A),
     codeBackground = Color(0xFFE8DBBE),
     rule = Color(0xFFD3C29E),
     isDark = false,

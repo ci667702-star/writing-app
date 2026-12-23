@@ -353,7 +353,7 @@ fun EditorScreen(
     if (showToolbarSettings) {
         EditorToolbarSettingsSheet(
             hidden = settings.editorToolbarHidden.toSet(),
-            onChange = { vm.setToolbarHidden(it) },
+            onChange = vm::updateToolbarHidden,
             onDismiss = { showToolbarSettings = false },
         )
     }
@@ -443,7 +443,7 @@ private fun FindBar(
                     .background(MaterialTheme.colorScheme.surfaceContainerHighest, RoundedCornerShape(6.dp))
                     .padding(horizontal = 10.dp, vertical = 8.dp),
             ) {
-                if (query.isEmpty()) Text("본문에서 찾기", color = MaterialTheme.colorScheme.outline, style = MaterialTheme.typography.bodyMedium)
+                if (query.isEmpty()) Text("본문에서 찾기", color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
                 BasicTextField(
                     value = query,
                     onValueChange = onQueryChange,
@@ -525,7 +525,7 @@ private fun StatusRow(
         Text(
             saveText,
             style = MaterialTheme.typography.labelSmall,
-            color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.outline,
+            color = if (failed) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
             overflow = TextOverflow.Ellipsis,
         )
@@ -548,7 +548,7 @@ private fun StatsDialog(stats: TextStats, onDismiss: () -> Unit) {
                 Text(
                     "본문 글자 수에는 #, ** 같은 Markdown 기호와 링크 주소·이미지 경로가 포함되지 않아요.",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
         },

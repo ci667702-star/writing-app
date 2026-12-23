@@ -33,6 +33,17 @@ export const MOVE_TOOLS: ToolDef[] = [
   { id: 'bottom', label: '맨 아래로', icon: 'VerticalAlignBottom' },
 ]
 
+/** 버튼 하나를 숨기거나 다시 보인다 */
+export function toggleTool(hidden: string[], id: string): string[] {
+  return hidden.includes(id) ? hidden.filter((x) => x !== id) : [...hidden, id]
+}
+
+/** 버튼 묶음을 한꺼번에 보이거나 숨긴다 */
+export function showTools(hidden: string[], ids: string[], show: boolean): string[] {
+  const rest = hidden.filter((x) => !ids.includes(x))
+  return show ? rest : [...rest, ...ids]
+}
+
 /** 설정에 저장된 '숨긴 버튼' 목록을 정리한다 (모르는 id 는 다음 버전을 위해 남겨 둔다) */
 export function decodeHiddenTools(raw: unknown): string[] {
   if (!Array.isArray(raw)) return []

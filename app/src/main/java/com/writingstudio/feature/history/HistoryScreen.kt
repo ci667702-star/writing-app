@@ -280,7 +280,7 @@ private fun VersionPreviewDialog(
                         )
                     }
                     if (blocks.isEmpty()) {
-                        item(key = "empty") { Text("(빈 본문)", color = MaterialTheme.colorScheme.outline) }
+                        item(key = "empty") { Text("(빈 본문)", color = MaterialTheme.colorScheme.onSurfaceVariant) }
                     }
                     markdownItems(
                         blocks = blocks,

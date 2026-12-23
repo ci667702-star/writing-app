@@ -95,7 +95,7 @@ fun ReaderSettingsSheet(
             Text(
                 "최대 읽기 너비는 태블릿이나 가로 화면에서 한 줄이 너무 길어지지 않게 해요.",
                 style = MaterialTheme.typography.labelSmall,
-                color = MaterialTheme.colorScheme.outline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(16.dp))
         }

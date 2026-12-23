@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
+import { scrollBehavior } from '../lib/platform'
 import { chapterMetas, getBook, getChapter } from '../lib/repo'
 import { FONT_LABEL, READER_FONT_RANGE, READER_THEME_LABEL, type FontChoice, type ReaderTheme } from '../lib/settings'
 import type { Chapter, ChapterMeta } from '../lib/types'
@@ -68,7 +69,7 @@ export function ReaderScreen({ chapterId }: { chapterId: string }) {
   const go = (c: ChapterMeta) => replace(`/read/${c.id}`)
   const jump = (edge: 'top' | 'bottom') => {
     const el = scrollRef.current
-    el?.scrollTo({ top: edge === 'top' ? 0 : el.scrollHeight, behavior: 'smooth' })
+    el?.scrollTo({ top: edge === 'top' ? 0 : el.scrollHeight, behavior: scrollBehavior() })
   }
   const theme = resolveReaderTheme(settings.readerTheme, dark)
 

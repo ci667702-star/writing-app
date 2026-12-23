@@ -141,7 +141,7 @@ export function BackupScreen() {
           <div className="small muted" style={{ padding: '0 20px 8px', lineHeight: 1.5 }}>
             복원이나 전체 삭제를 하면 그 직전 상태가 여기에 최대 3개까지 보관됩니다. 브라우저 데이터를 지우면 함께 사라져요.
           </div>
-          {safety?.length === 0 && <div className="small faint" style={{ padding: '4px 20px' }}>아직 없어요</div>}
+          {safety?.length === 0 && <div className="small muted" style={{ padding: '4px 20px' }}>아직 없어요</div>}
           {safety?.map((s) => (
             <div key={s.id} className="row" style={{ paddingRight: 8 }}>
               <Icon name="History" size={22} className="faint" />

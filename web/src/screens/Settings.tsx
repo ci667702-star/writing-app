@@ -58,7 +58,7 @@ export function SettingsTab() {
       <TopBar title="설정" />
       <ScrollArea id="settings">
         <div className="content-width" style={{ paddingBottom: 40 }}>
-          <button type="button" className="card" style={{ display: 'flex', gap: 12, margin: '8px 16px', width: 'calc(100% - 32px)', textAlign: 'left' }} onClick={() => navigate('/backup')}>
+          <button type="button" className="card" style={{ display: 'flex', gap: 12, margin: '8px 20px', width: 'calc(100% - 40px)', textAlign: 'left' }} onClick={() => navigate('/backup')}>
             <span style={{ color: 'var(--primary)' }}>
               <Icon name="WarningAmber" />
             </span>
@@ -186,7 +186,7 @@ export function SettingsTab() {
               <div className="row-title">오픈소스 라이선스</div>
             </div>
           </button>
-          <div className="pad small faint" style={{ lineHeight: 1.6 }}>
+          <div className="pad small muted" style={{ lineHeight: 1.6 }}>
             Writing Studio 웹앱 {APP_VERSION_NAME}
             <br />
             모든 글은 이 기기(브라우저) 안에만 저장됩니다. 서버로 보내지 않아요.

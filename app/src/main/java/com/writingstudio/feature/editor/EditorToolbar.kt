@@ -73,7 +73,7 @@ fun EditorToolbar(
         Column(Modifier.navigationBarsPadding()) {
             HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant)
             val hasAny = formatTools.isNotEmpty() || symbolTools.isNotEmpty() || moveTools.isNotEmpty()
-            if (hasAny) Row(Modifier.fillMaxWidth().height(46.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (hasAny) Row(Modifier.fillMaxWidth().height(48.dp), verticalAlignment = Alignment.CenterVertically) {
                 if (formatTools.isNotEmpty() && symbolTools.isNotEmpty()) {
                     Box(
                         modifier = Modifier
@@ -96,8 +96,8 @@ fun EditorToolbar(
                         items(symbolTools, key = { it.id }) { symbol ->
                             Box(
                                 modifier = Modifier
-                                    .widthIn(min = 44.dp)
-                                    .height(46.dp)
+                                    .widthIn(min = 48.dp)
+                                    .height(48.dp)
                                     .clickable {
                                         val close = symbol.close
                                         if (close == null) controller.insert(symbol.open) else controller.wrap(symbol.open, close, "")
@@ -122,7 +122,7 @@ fun EditorToolbar(
                     moveTools.forEach { tool ->
                         IconButton(
                             onClick = { if (tool.id == ToolbarTools.TOP) controller.jumpToStart() else controller.jumpToEnd() },
-                            modifier = Modifier.width(42.dp),
+                            modifier = Modifier.width(48.dp),
                         ) {
                             Icon(
                                 tool.icon!!,

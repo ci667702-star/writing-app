@@ -309,7 +309,7 @@ fun ExportScreen(bookId: String, onBack: () -> Unit) {
             Text(
                 "한글은 기기에 들어 있는 글꼴로 인쇄됩니다. 쪽 번호는 PDF 뷰어의 쪽 번호와 같게 표지부터 셉니다.",
                 style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.outline,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(horizontal = 20.dp),
             )
         }

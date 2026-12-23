@@ -6,6 +6,11 @@ export function isStandalone(): boolean {
   )
 }
 
+/** 맨 위로·맨 아래로 이동 방식 ('동작 줄이기'를 켰으면 바로 이동) */
+export function scrollBehavior(): ScrollBehavior {
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth'
+}
+
 export function isIOS(): boolean {
   return /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)
 }

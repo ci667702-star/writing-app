@@ -25,7 +25,7 @@ export function StatsTab() {
             <div className="card" style={{ padding: 20 }}>
               <div className="label">전체 본문 글자 수</div>
               <div style={{ fontSize: 32, fontWeight: 700, margin: '6px 0 4px' }}>{Formatters.chars(total)}</div>
-              <div className="small faint">Markdown 기호·이미지 경로를 뺀 공백 포함 글자 수</div>
+              <div className="small muted">Markdown 기호·이미지 경로를 뺀 공백 포함 글자 수</div>
             </div>
             <div className="stat-tiles" style={{ marginTop: 12 }}>
               <Tile label="작품" value={Formatters.count(books.length)} />
@@ -39,8 +39,8 @@ export function StatsTab() {
               <button
                 key={s.book.id}
                 type="button"
+                className="stat-row"
                 onClick={() => navigate(`/book/${s.book.id}`)}
-                style={{ display: 'block', width: '100%', textAlign: 'left', padding: '8px 0' }}
               >
                 <div style={{ display: 'flex', gap: 8, marginBottom: 6 }}>
                   <span className="ellipsis" style={{ flex: 1, fontSize: 15 }}>

@@ -184,7 +184,7 @@ export function PdfExportScreen({ bookId }: { bookId: string }) {
               <Switch label="문단 첫 줄 들여쓰기" checked={options.indentParagraphs} onChange={(v) => update({ indentParagraphs: v })} />
             </OptionRow>
           </div>
-          <div className="small faint" style={{ padding: '0 20px', lineHeight: 1.5 }}>
+          <div className="small muted" style={{ padding: '0 20px', lineHeight: 1.5 }}>
             한글은 앱에 들어 있는 나눔 글꼴을 PDF 안에 넣어 어느 기기에서 열어도 같은 모양입니다. 쪽 번호는 PDF 뷰어의 쪽 번호와 같게 표지부터 셉니다.
           </div>
         </div>

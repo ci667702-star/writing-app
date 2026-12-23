@@ -4,6 +4,7 @@ import { cycleHeading, findAll, insert, insertBlock, insertCode, insertLink, tog
 import { Formatters } from '../lib/format'
 import { importImageFile } from '../lib/images'
 import { countText, EMPTY_STATS, imageMarkdown, type TextStats } from '../lib/markdown'
+import { scrollBehavior } from '../lib/platform'
 import { addVersion, getBook, getChapter, registerImage, renameChapter, saveContent } from '../lib/repo'
 import { FORMAT_TOOLS, MOVE_TOOLS, SYMBOL_TOOLS } from '../lib/toolbar'
 import type { ChapterVersion, ChapterVersionMeta } from '../lib/types'
@@ -336,7 +337,7 @@ export function EditorScreen({ chapterId, jumpTo, findQuery }: { chapterId: stri
   const jumpToEdge = (edge: 'top' | 'bottom') => {
     if (preview) {
       const el = previewRef.current
-      el?.scrollTo({ top: edge === 'top' ? 0 : el.scrollHeight, behavior: 'smooth' })
+      el?.scrollTo({ top: edge === 'top' ? 0 : el.scrollHeight, behavior: scrollBehavior() })
       return
     }
     const ta = taRef.current

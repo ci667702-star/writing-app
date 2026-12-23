@@ -131,9 +131,9 @@ export function BookDetailScreen({ bookId }: { bookId: string }) {
             <Meta label="장르">{book.genre || '—'}</Meta>
             <Meta label="태그">
               {book.tags.length ? (
-                <span style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                <span style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
                   {book.tags.map((t) => (
-                    <button key={t.id} type="button" className="chip" style={{ padding: '2px 6px', background: 'var(--container-highest)' }} onClick={() => navigate(`/search?q=${encodeURIComponent('#' + t.name)}`)}>
+                    <button key={t.id} type="button" className="chip tag-chip" onClick={() => navigate(`/search?q=${encodeURIComponent('#' + t.name)}`)}>
                       #{t.name}
                     </button>
                   ))}
@@ -195,7 +195,7 @@ function ChapterRow({ chapter, index, handle, dragging, menu }: { chapter: Chapt
       </button>
       <button type="button" className="chapter-main" style={{ userSelect: 'none' }} {...press}>
         <div className="ellipsis" style={{ fontSize: 16 }}>
-          <span className="faint" style={{ marginRight: 8, fontVariantNumeric: 'tabular-nums' }}>
+          <span className="muted" style={{ marginRight: 8, fontVariantNumeric: 'tabular-nums' }}>
             {index + 1}
           </span>
           {chapter.title}

@@ -43,7 +43,9 @@ export function MainScreen({ tab }: { tab: MainTab }) {
       <nav className="bottom-tabs" role="tablist">
         {TABS.map((t) => (
           <button key={t.id} type="button" role="tab" className="bottom-tab" aria-selected={t.id === tab} onClick={() => replace(tabPath(t.id))}>
-            <Icon name={t.icon} size={24} />
+            <span className="tab-icon">
+              <Icon name={t.icon} size={24} />
+            </span>
             {t.label}
           </button>
         ))}

@@ -129,7 +129,7 @@ fun SearchScreen(
                             if (query.isEmpty()) {
                                 Text(
                                     "제목, 태그, 본문 내용",
-                                    color = MaterialTheme.colorScheme.outline,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(horizontal = 12.dp),
                                 )
                             }

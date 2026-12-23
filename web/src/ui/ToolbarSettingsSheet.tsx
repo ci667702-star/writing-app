@@ -1,4 +1,4 @@
-import { FORMAT_TOOLS, MOVE_TOOLS, SYMBOL_TOOLS, type ToolDef } from '../lib/toolbar'
+import { FORMAT_TOOLS, MOVE_TOOLS, showTools, SYMBOL_TOOLS, toggleTool, type ToolDef } from '../lib/toolbar'
 import { setSettings, useSettings } from '../state'
 import { Icon } from './Icon'
 import { Sheet } from './overlay'
@@ -7,21 +7,11 @@ import { Sheet } from './overlay'
 export function ToolbarSettingsSheet({ onClose }: { onClose: () => void }) {
   const s = useSettings()
   const hidden = new Set(s.editorToolbarHidden)
-  const save = (next: Set<string>) => void setSettings({ editorToolbarHidden: [...next] })
-  const toggle = (id: string) => {
-    const next = new Set(hidden)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    save(next)
-  }
-  const setGroup = (tools: ToolDef[], show: boolean) => {
-    const next = new Set(hidden)
-    for (const t of tools) {
-      if (show) next.delete(t.id)
-      else next.add(t.id)
-    }
-    save(next)
-  }
+  // 화면의 hidden 이 아니라 저장된 값을 고친다. 빠르게 이어 누르면 화면은 아직 이전 상태라 앞의 변경이 사라진다
+  const change = (edit: (hidden: string[]) => string[]) =>
+    void setSettings((cur) => ({ ...cur, editorToolbarHidden: edit(cur.editorToolbarHidden) }))
+  const toggle = (id: string) => change((h) => toggleTool(h, id))
+  const setGroup = (tools: ToolDef[], show: boolean) => change((h) => showTools(h, tools.map((t) => t.id), show))
 
   const group = (title: string, tools: ToolDef[], note?: string) => {
     const allShown = tools.every((t) => !hidden.has(t.id))
@@ -65,7 +55,7 @@ export function ToolbarSettingsSheet({ onClose }: { onClose: () => void }) {
       {group('기호', SYMBOL_TOOLS, '하나도 고르지 않으면 서식/기호 전환 버튼이 사라져요.')}
       {group('이동', MOVE_TOOLS, '도구 막대 오른쪽 끝에 붙어 있어요.')}
       <div style={{ display: 'flex', justifyContent: 'space-between', marginTop: 20 }}>
-        <button type="button" className="text-btn" disabled={hidden.size === 0} onClick={() => save(new Set())}>
+        <button type="button" className="text-btn" disabled={hidden.size === 0} onClick={() => change(() => [])}>
           처음 상태로
         </button>
         <button type="button" className="btn" onClick={onClose}>

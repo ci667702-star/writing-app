@@ -96,7 +96,7 @@ fun StatsScreen(modifier: Modifier, onOpenBook: (String) -> Unit) {
                         Text(
                             "Markdown 기호·이미지 경로를 뺀 공백 포함 글자 수",
                             style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.outline,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                 }

@@ -120,7 +120,7 @@ fun BookEditScreen(
                     Text(
                         "이미지는 앱 안에 복사되어 보관돼요.",
                         style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.outline,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
             }

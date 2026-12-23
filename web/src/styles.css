@@ -1,13 +1,13 @@
 /* 안드로이드 앱과 같은 색 (Theme.kt). 명조 글꼴(@font-face)은 main.tsx 에서 등록 */
 :root {
-  --primary: #2e9bd6;
+  --primary: #15709f;
   --on-primary: #ffffff;
   --primary-container: #d9eefa;
   --on-primary-container: #0b3a52;
   --bg: #f7f7f7;
   --on-bg: #1e1e1e;
-  --variant: #6a6a6a;
-  --outline: #bdbdbd;
+  --variant: #636363;
+  --outline: #8a8a8a; /* 테두리·보조 아이콘 전용. 글자에는 --variant 를 쓴다 */
   --outline-variant: #e0e0e0;
   --container-lowest: #ffffff;
   --container-low: #fcfcfc;
@@ -15,6 +15,10 @@
   --container-high: #ebebeb;
   --container-highest: #e3e3e3;
   --error: #ba1a1a;
+  --on-error: #ffffff;
+  --cover-bg: #fbf8f1;
+  --cover-spine: #e6dfd0;
+  --cover-text: #4a4640;
   --scrim: rgba(0, 0, 0, 0.32);
   --shadow: 0 2px 10px rgba(0, 0, 0, 0.12);
   --font-sans: -apple-system, BlinkMacSystemFont, 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', system-ui, sans-serif;
@@ -35,7 +39,7 @@
   --bg: #121212;
   --on-bg: #e6e6e6;
   --variant: #a3a3a3;
-  --outline: #555555;
+  --outline: #707070;
   --outline-variant: #303030;
   --container-lowest: #0d0d0d;
   --container-low: #1a1a1a;
@@ -43,6 +47,10 @@
   --container-high: #262626;
   --container-highest: #2e2e2e;
   --error: #ffb4ab;
+  --on-error: #690005;
+  --cover-bg: #26241f;
+  --cover-spine: #36332c;
+  --cover-text: #d9d5cb;
   --scrim: rgba(0, 0, 0, 0.55);
   --shadow: 0 2px 12px rgba(0, 0, 0, 0.5);
   color-scheme: dark;
@@ -81,6 +89,13 @@ button {
   border: 0;
   padding: 0;
   cursor: pointer;
+  transition: background-color 0.12s ease, filter 0.12s ease, opacity 0.12s ease;
+}
+
+/* 키보드로 이동할 때만 보이는 테두리 */
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 button:disabled {
@@ -153,9 +168,9 @@ a {
   text-overflow: ellipsis;
 }
 
-/* 뒤로 가기 버튼이 없으면 제목을 본문 여백(16px)에 맞춘다 */
+/* 뒤로 가기 버튼이 없으면 제목을 본문 여백(20px)에 맞춘다 */
 .topbar > .topbar-title:first-child {
-  padding-left: 12px;
+  padding-left: 16px;
 }
 
 .icon-btn {
@@ -174,8 +189,8 @@ a {
 }
 
 .icon-btn.small {
-  width: 40px;
-  height: 40px;
+  width: 44px;
+  height: 44px;
 }
 
 .icon {
@@ -186,7 +201,7 @@ a {
 
 .text-btn {
   flex: none;
-  white-space: nowrap;
+  min-height: 44px;
   padding: 10px 12px;
   border-radius: 20px;
   color: var(--primary);
@@ -232,7 +247,7 @@ a {
 
 .btn.danger {
   background: var(--error);
-  color: #fff;
+  color: var(--on-error);
 }
 
 .btn.block {
@@ -249,6 +264,7 @@ a {
   color: var(--variant);
 }
 
+/* 보조 아이콘용 (글자는 .muted) */
 .faint {
   color: var(--outline);
 }
@@ -296,7 +312,7 @@ a {
 }
 
 .info-box {
-  margin: 8px 16px;
+  margin: 8px 20px;
   padding: 14px;
   border-radius: 12px;
   background: var(--container-high);
@@ -316,7 +332,12 @@ a {
 }
 
 .row.clickable:active,
-button.row:active {
+button.row:active,
+button.card:active,
+.recent-row:active,
+.status-line:active,
+.toolbar-mode:active,
+.segmented button:active {
   background: var(--container-high);
 }
 
@@ -361,7 +382,7 @@ button.row:active {
   position: absolute;
   right: calc(20px + var(--safe-right));
   bottom: calc(20px + var(--fab-offset, 0px) + var(--snack-lift, 0px));
-  transition: bottom 0.18s ease;
+  transition: bottom 0.18s ease, filter 0.12s ease;
   z-index: 5;
   display: inline-flex;
   align-items: center;
@@ -375,6 +396,18 @@ button.row:active {
   color: var(--on-primary);
   font-weight: 600;
   box-shadow: var(--shadow);
+}
+
+.fab:active,
+.search-pill:active,
+.book-card:active .cover,
+.chip:active {
+  filter: brightness(0.92);
+}
+
+:root[data-theme='dark'] :is(.fab, .search-pill, .chip):active,
+:root[data-theme='dark'] .book-card:active .cover {
+  filter: brightness(1.15);
 }
 
 .fab.round {
@@ -439,13 +472,22 @@ button.row:active {
 .segmented {
   display: flex;
   border: 1px solid var(--outline);
-  border-radius: 20px;
+  border-radius: 22px;
   overflow: hidden;
+}
+
+/* 바깥 테두리에 잘리지 않게 안쪽에 그린다 */
+.segmented button:focus-visible,
+.toolbar button:focus-visible,
+.bottom-tab:focus-visible,
+.row:focus-visible,
+.menu-item:focus-visible {
+  outline-offset: -2px;
 }
 
 .segmented button {
   flex: 1;
-  min-height: 38px;
+  min-height: 44px;
   padding: 0 8px;
   font-size: 14px;
   border-left: 1px solid var(--outline);
@@ -470,6 +512,14 @@ button.row:active {
   background: var(--container-highest);
   border: 2px solid var(--outline);
   transition: background 0.15s;
+}
+
+/* 보이는 크기는 그대로 두고 누를 수 있는 범위만 44px 이상으로 넓힌다 */
+.switch::before,
+.tag-chip::before {
+  content: '';
+  position: absolute;
+  inset: -8px -4px;
 }
 
 .switch::after {
@@ -660,6 +710,7 @@ button.row:active {
 }
 
 .snackbar .text-btn {
+  margin: -4px 0;
   color: #8fd0f5;
 }
 
@@ -680,9 +731,24 @@ button.row:active {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
-  color: var(--outline);
-  font-size: 11px;
+  gap: 2px;
+  color: var(--variant);
+  font-size: 12px;
+}
+
+.tab-icon {
+  padding: 2px 16px;
+  border-radius: 14px;
+  transition: background-color 0.15s ease;
+}
+
+/* 고른 탭은 색만이 아니라 모양으로도 구분한다 (서랍 메뉴와 같은 표시) */
+.bottom-tab[aria-selected='true'] .tab-icon {
+  background: var(--container-highest);
+}
+
+.bottom-tab:active .tab-icon {
+  background: var(--container-high);
 }
 
 .bottom-tab[aria-selected='true'] {
@@ -749,7 +815,7 @@ button.row:active {
   align-items: center;
   justify-content: center;
   gap: 8px;
-  height: 40px;
+  height: 44px;
   border-radius: 8px;
   background: var(--container-highest);
   color: var(--variant);
@@ -769,9 +835,9 @@ button.row:active {
 
 .book-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(min(140px, calc(50% - 8px)), 1fr));
   gap: 20px 16px;
-  padding: 12px 16px 120px;
+  padding: 16px 20px 120px;
 }
 
 .book-card {
@@ -804,17 +870,34 @@ button.row:active {
   object-fit: cover;
 }
 
+/* 표지 이미지가 없을 때: 책등이 있는 종이 표지 */
 .cover.text-cover {
-  padding: 14px;
+  --spine: 8px;
+  padding: 16px 12px 14px calc(var(--spine) + 12px);
   align-items: flex-start;
   justify-content: flex-start;
   font-family: var(--font-serif);
   font-size: 15px;
   font-weight: 700;
-  color: var(--on-bg);
-  line-height: 1.4;
-  background: linear-gradient(160deg, var(--container-highest), var(--container-high));
-  border: 1px solid var(--outline-variant);
+  color: var(--cover-text);
+  line-height: 1.45;
+  background: linear-gradient(90deg, var(--cover-spine) var(--spine), transparent var(--spine)), var(--cover-bg);
+  border: 1px solid var(--cover-spine);
+}
+
+/* 작은 표지에는 글자 대신 아이콘 */
+.cover.text-cover.no-title {
+  --spine: 4px;
+  padding: 0 0 0 var(--spine);
+  align-items: center;
+  justify-content: center;
+}
+
+.cover.no-title .icon {
+  width: 45%;
+  max-width: 40px;
+  height: auto;
+  fill: var(--outline);
 }
 
 .book-title {
@@ -831,7 +914,7 @@ button.row:active {
   display: flex;
   align-items: center;
   gap: 8px;
-  margin: 12px 16px 0;
+  margin: 12px 20px 0;
   padding: 10px 6px 10px 16px;
   border-radius: 12px;
   background: var(--container-high);
@@ -922,6 +1005,7 @@ button.row:active {
 
 .editor-title {
   flex: 1;
+  min-height: 44px;
   min-width: 0;
   padding: 0 6px;
   text-align: left;
@@ -970,13 +1054,13 @@ button.row:active {
 
 .editor-backdrop mark {
   color: transparent;
-  background: rgba(46, 155, 214, 0.3); /* color-mix 를 모르는 iOS 16.0~16.1 용 */
+  background: rgba(21, 112, 159, 0.3); /* color-mix 를 모르는 iOS 16.0~16.1 용 */
   background: color-mix(in srgb, var(--primary) 30%, transparent);
   border-radius: 2px;
 }
 
 .editor-backdrop mark.current {
-  background: rgba(46, 155, 214, 0.55);
+  background: rgba(21, 112, 159, 0.55);
   background: color-mix(in srgb, var(--primary) 55%, transparent);
 }
 
@@ -987,7 +1071,7 @@ button.row:active {
 }
 
 .editor-textarea::placeholder {
-  color: var(--outline);
+  color: var(--variant);
 }
 
 .editor-bottom {
@@ -1054,7 +1138,7 @@ button.row:active {
 }
 
 .toolbar-fixed button {
-  width: 42px;
+  width: 44px;
   height: 46px;
   display: inline-flex;
   align-items: center;
@@ -1074,7 +1158,7 @@ button.row:active {
 }
 
 .tool-chip {
-  min-height: 38px;
+  min-height: 44px;
   padding: 6px 12px;
   font-size: 14px;
   color: var(--variant);
@@ -1094,6 +1178,8 @@ button.row:active {
 
 .status-line {
   display: flex;
+  align-items: center;
+  min-height: 32px;
   justify-content: space-between;
   padding: 4px calc(16px + var(--safe-right)) 6px calc(16px + var(--safe-left));
   font-size: 12px;
@@ -1111,13 +1197,21 @@ button.row:active {
 .find-bar input {
   flex: 1;
   min-width: 0;
-  height: 38px;
+  height: 40px;
   padding: 0 10px;
   border: 0;
   border-radius: 8px;
   background: var(--container-highest);
   outline: none;
   font-size: 16px;
+}
+
+.find-bar input:focus {
+  box-shadow: inset 0 0 0 1.5px var(--primary);
+}
+
+.find-bar input::placeholder {
+  color: var(--variant);
 }
 
 /* ---------------------------------------------------------------- Markdown 보기 */
@@ -1246,8 +1340,8 @@ button.row:active {
 .reader[data-reader='PAPER'] {
   --r-bg: #fbf9f4;
   --r-text: #2b2a28;
-  --r-secondary: #8a857c;
-  --r-accent: #2e7fb0;
+  --r-secondary: #6f6a61;
+  --r-accent: #1f709f;
   --r-code: #efebe3;
   --r-rule: #d8d2c6;
 }
@@ -1255,8 +1349,8 @@ button.row:active {
 .reader[data-reader='SEPIA'] {
   --r-bg: #f3e9d2;
   --r-text: #4a3b2a;
-  --r-secondary: #8c7457;
-  --r-accent: #8a5a2b;
+  --r-secondary: #725c40;
+  --r-accent: #83542a;
   --r-code: #e8dbbe;
   --r-rule: #d3c29e;
 }
@@ -1278,7 +1372,6 @@ button.row:active {
   display: flex;
   align-items: center;
   background: var(--r-bg);
-  background: color-mix(in srgb, var(--r-bg) 94%, transparent);
   color: var(--r-text);
   transition: transform 0.18s ease, opacity 0.18s ease;
 }
@@ -1335,6 +1428,24 @@ button.row:active {
   margin-top: 4px;
   font-size: 18px;
   font-weight: 700;
+}
+
+.stat-row {
+  display: block;
+  width: 100%;
+  min-height: 44px;
+  padding: 8px 0;
+  text-align: left;
+}
+
+.stat-row:active {
+  opacity: 0.6;
+}
+
+.tag-chip {
+  position: relative;
+  min-height: 32px;
+  background: var(--container-highest);
 }
 
 .bar-track {

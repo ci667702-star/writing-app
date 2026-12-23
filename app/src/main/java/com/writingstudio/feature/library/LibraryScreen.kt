@@ -439,7 +439,7 @@ private fun BookList(
                             Text(
                                 "챕터 ${summary.chapterCount} · ${Formatters.chars(summary.totalWordCount)} · ${Formatters.relative(summary.book.updatedAt)} 수정",
                                 style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.outline,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
                         if (manualOrder) {
@@ -459,7 +459,7 @@ private fun BookList(
                 Text(
                     "오른쪽 손잡이를 끌어서 작품 순서를 바꿀 수 있어요.",
                     style = MaterialTheme.typography.labelSmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(vertical = 12.dp),
                 )
             }

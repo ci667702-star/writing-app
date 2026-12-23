@@ -92,4 +92,13 @@ describe('도구 막대 설정', () => {
     const ids = [...FORMAT_TOOLS, ...SYMBOL_TOOLS, ...MOVE_TOOLS].map((t) => t.id)
     expect(new Set(ids).size).toBe(ids.length)
   })
+
+  it('저장된 목록을 차례로 고치면 앞의 변경이 남는다', async () => {
+    const { toggleTool, showTools } = await import('../src/lib/toolbar')
+    const hidden = showTools(toggleTool(['future-tool'], 'strike'), ['top', 'bottom'], false)
+    expect(hidden).toEqual(['future-tool', 'strike', 'top', 'bottom'])
+    expect(toggleTool(toggleTool(hidden, 'bold'), 'bold')).toEqual(hidden)
+    expect(showTools(hidden, ['top', 'bottom', 'strike'], true)).toEqual(['future-tool'])
+    expect(showTools(hidden, ['top'], false).filter((x) => x === 'top')).toHaveLength(1)
+  })
 })

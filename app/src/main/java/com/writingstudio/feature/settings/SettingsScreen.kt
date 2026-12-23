@@ -273,7 +273,7 @@ fun SettingsScreen(
                     "Writing Studio ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})\n" +
                         "모든 글은 이 기기 안에만 저장됩니다. 인터넷 권한을 쓰지 않습니다.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(horizontal = 20.dp, vertical = 16.dp),
                 )
             }
@@ -320,7 +320,7 @@ fun SettingsScreen(
     if (toolbarSheet && settings != null) {
         EditorToolbarSettingsSheet(
             hidden = settings.editorToolbarHidden.toSet(),
-            onChange = { ids -> vm.update { it.copy(editorToolbarHidden = ids.toList()) } },
+            onChange = { change -> vm.update { it.copy(editorToolbarHidden = change(it.editorToolbarHidden.toSet()).toList()) } },
             onDismiss = { toolbarSheet = false },
         )
     }
@@ -387,7 +387,7 @@ private fun CommitSlider(
             onValueChangeFinished = { onCommit(draft) },
         )
         if (note != null) {
-            Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            Text(note, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }

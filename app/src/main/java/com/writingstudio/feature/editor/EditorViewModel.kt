@@ -283,8 +283,10 @@ class EditorViewModel(
     }
 
     /** 도구 막대에서 숨길 버튼 (도구 막대 설정 시트) */
-    fun setToolbarHidden(ids: Set<String>) = viewModelScope.launch {
-        settingsRepository.update { it.copy(editorToolbarHidden = ids.toList()) }
+    fun updateToolbarHidden(change: (Set<String>) -> Set<String>) {
+        viewModelScope.launch {
+            settingsRepository.update { it.copy(editorToolbarHidden = change(it.editorToolbarHidden.toSet()).toList()) }
+        }
     }
 
     fun togglePreview() {

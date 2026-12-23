@@ -1,7 +1,7 @@
 package com.writingstudio.feature.main
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -16,6 +16,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DrawerValue
 import androidx.compose.material3.HorizontalDivider
@@ -214,21 +216,33 @@ private fun MinimalBottomBar(selected: MainTab, onSelect: (MainTab) -> Unit) {
             Row(Modifier.fillMaxWidth().height(58.dp)) {
                 MainTab.entries.forEach { tab ->
                     val active = tab == selected
-                    val color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.outline
+                    val color = if (active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant
                     Column(
                         modifier = Modifier
                             .weight(1f)
                             .fillMaxHeight()
-                            .clickable(role = Role.Tab) { onSelect(tab) },
+                            .selectable(selected = active, role = Role.Tab) { onSelect(tab) },
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.Center,
                     ) {
-                        Icon(tab.icon, contentDescription = null, tint = color, modifier = Modifier.size(22.dp))
-                        Spacer(Modifier.height(3.dp))
+                        // 고른 탭은 색만이 아니라 모양으로도 구분한다 (서랍 메뉴와 같은 표시)
+                        Icon(
+                            tab.icon,
+                            contentDescription = null,
+                            tint = color,
+                            modifier = Modifier
+                                .background(
+                                    if (active) MaterialTheme.colorScheme.surfaceContainerHighest else Color.Transparent,
+                                    RoundedCornerShape(14.dp),
+                                )
+                                .padding(horizontal = 16.dp, vertical = 3.dp)
+                                .size(22.dp),
+                        )
+                        Spacer(Modifier.height(2.dp))
                         Text(
                             tab.label,
                             color = color,
-                            fontSize = 11.sp,
+                            fontSize = 12.sp,
                             fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal,
                         )
                     }
